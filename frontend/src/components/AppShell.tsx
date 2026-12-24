@@ -8,6 +8,7 @@ import { brand, readFlag, writeFlag, type NavItem } from '@/lib/product';
 import type { User } from '@/lib/types';
 import { Assistant } from './Assistant';
 import { AvailabilityToggle } from './AvailabilityToggle';
+import { Softphone } from './calls/Softphone';
 import { BrandMark } from './BrandMark';
 import { Icon } from './Icon';
 import { LiveToasts } from './LiveToasts';
@@ -286,6 +287,7 @@ export function AppShell() {
           </PageTransition>
         </main>
       </div>
+      {can(user.role, 'phone.use') && <Softphone />}
       {can(user.role, 'ai.chat') && <Assistant />}
     </div>
   );

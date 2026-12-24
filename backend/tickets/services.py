@@ -345,7 +345,7 @@ def answer_survey(raw: str, rating: int, comment: str = "") -> str:
 
 
 # ---------------------------------------------------------------- the tick
-def _supervisors(org):
+def supervisors(org):
     """Everyone who watches over the teams: supervisors, or the admins where there is no supervisor."""
     people = teams.workers(org).select_related("user")
     return [m.user for m in people.filter(role="supervisor")] or [m.user for m in people.filter(role="admin")]
@@ -376,7 +376,7 @@ def alert(ticket_id, org, now) -> tuple[int, int]:
         if due and due < now:
             if getattr(ticket, f"{name}_escalated"):
                 continue
-            for person in _supervisors(org):
+            for person in supervisors(org):
                 owner = ticket.assignee.full_name if ticket.assignee else "nobody"
                 notify(
                     person,
@@ -391,7 +391,7 @@ def alert(ticket_id, org, now) -> tuple[int, int]:
             escalations += 1
             audit(None, "sla.escalated", target=ticket, about=name, number=ticket.number)
         elif soon and soon < now and not getattr(ticket, f"{name}_warned"):
-            for person in [ticket.assignee] if ticket.assignee else _supervisors(org):
+            for person in [ticket.assignee] if ticket.assignee else supervisors(org):
                 notify(
                     person,
                     org=org,

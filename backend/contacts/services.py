@@ -9,6 +9,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 
 from core.audit import audit
+from core.tasks import module_hooks
 from teams.services import only_visible, workers
 
 from .models import Company, Contact, ContactNote, email_index, phone_index, phone_key
@@ -127,9 +128,6 @@ def duplicate_groups(org) -> list[dict]:
 @transaction.atomic
 def merge_contacts(user, keep: Contact, other: Contact, request=None) -> Contact:
     """Everything of `other` moves to `keep`, blanks are filled in, and `other` is deleted."""
-    from inbox.models import CallLog, Conversation
-    from tickets.models import Ticket
-
     if keep.pk == other.pk:
         raise ValidationError({"other": "Choose a different contact."})
     org = user.org
@@ -146,8 +144,11 @@ def merge_contacts(user, keep: Contact, other: Contact, request=None) -> Contact
     keep.notes = "\n\n".join(n for n in (keep.notes, other.notes) if n)
     keep.save()
     moved = 0
-    for model in (Conversation, Ticket, CallLog, ContactNote):
-        moved += model.objects.for_org(org).filter(contact=other).update(contact=keep)
+    # Every link any module has to a contact, so a new module cannot be forgotten here.
+    for link in Contact._meta.get_fields(include_hidden=True):
+        if link.auto_created and link.one_to_many:
+            rows = link.related_model.objects.for_org(org).filter(**{link.field.name: other})
+            moved += rows.update(**{link.field.name: keep})
     audit(request, "contacts.merged", actor=user, target=keep, merged=str(other.pk), moved=moved)
     other.delete()
     return keep
@@ -215,6 +216,8 @@ def timeline(user, contact: Contact, limit: int = 100) -> list[dict]:
                 "link": "",
             }
         )
+    for _, entries in module_hooks("timeline", "entries"):
+        out += entries(user, contact, limit)
     out.sort(key=lambda row: row["at"], reverse=True)
     return [{**row, "at": row["at"].isoformat()} for row in out[:limit]]
 

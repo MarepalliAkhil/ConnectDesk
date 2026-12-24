@@ -4,10 +4,13 @@ import threading
 
 import pytest
 from django.core.management import CommandError, call_command
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.models import User
 from ai.evals import runner
+from calls import engine, ivr
+from calls.models import AgentState, Call, Callback, DoNotCall
 from contacts.services import duplicate_groups
 from core.models import AuditLog
 from demo import reset, safety, seed
@@ -17,6 +20,10 @@ from inbox.models import CannedResponse, Channel, Conversation
 from notes.models import Note
 from orgs.models import Membership, Organisation
 from orgs.services import create_organisation, join
+from sales.models import Campaign, FollowUp, Lead
+from sales.performance import performance
+from sales.views import end_of_today
+from teams.services import teams
 from tickets import sla
 from tickets.models import Status, Survey, Ticket
 from tickets.services import ticket_from_form
@@ -138,6 +145,8 @@ def test_the_demo_has_what_the_tour_needs(db):
     counts = seed.seed_demo()
     assert (counts["people"], counts["contacts"], counts["tickets"]) == (10, 40, 45)
     assert Conversation.everything.count() == 60
+    assert Call.everything.count() == 200 and Lead.everything.count() == counts["sales"] == 120
+    assert Campaign.everything.count() == 2
     assert set(Conversation.everything.values_list("channel", flat=True)) == set(Channel.values)
     assert set(Ticket.everything.values_list("status", flat=True)) == set(Status.values)
     assert Survey.everything.exclude(rating=None).count() >= 8
@@ -146,6 +155,16 @@ def test_the_demo_has_what_the_tour_needs(db):
         assert tickets.filter(sla.breaching_soon()).exists() and tickets.filter(sla.breached()).exists()
         assert CannedResponse.objects.for_org(org).count() == 5
         assert duplicate_groups(org)
+        assert ivr.check(engine.call_settings(org).ivr, {str(t.pk) for t in teams(org)})[1] == []
+        assert DoNotCall.objects.for_org(org).count() == 3 and Callback.objects.for_org(org).count() == 5
+        # Nobody is shown as available: a simulated call would ring at an empty chair.
+        assert not AgentState.objects.for_org(org).filter(state="available").exists()
+        rep = User.objects.get(memberships__org=org, memberships__role="sales_rep")
+        planned = FollowUp.objects.for_org(org).filter(rep=rep, status="open")
+        now = timezone.now()
+        assert planned.filter(due_at__lt=now).count() == 3
+        assert planned.filter(due_at__gte=now, due_at__lt=end_of_today(org, now)).count() == 3
+        assert {r["name"] for r in performance(rep, now, "week")["reps"]} == {rep.full_name}
         # The next ticket carries on after the seeded numbers.
         contact = tickets.first().contact
         made = ticket_from_form(org, name="A B", email=contact.email, subject="Hi there", message="Hello")
@@ -204,6 +223,23 @@ def test_shared_accounts_cannot_change_what_others_rely_on(demo_on):
     ]
     assert [a.status_code for a in attempts] == [403] * len(attempts)
     assert client.post("/api/notes", {"title": "Notes are fine"}).status_code == 201
+
+
+def test_a_demo_admin_can_set_up_the_desk_and_a_supervisor_only_looks(demo_on):
+    admin, supervisor = (client_as(demo_account_for(role)) for role in ("admin", "supervisor"))
+    hours = {"hours": {"0": ["08:00", "20:00"]}, "holidays": [{"date": "2027-05-01", "name": "May Day"}]}
+    target = {"normal": {"first_response_minutes": 60, "resolution_minutes": 600}}
+    assert admin.put("/api/desk/settings", {**hours, "targets": target}, format="json").status_code == 200
+    made = admin.post("/api/teams", {"name": "Night shift", "auto_assign": True}, format="json")
+    assert made.status_code == 201
+    team = next(t for t in made.data["results"] if t["name"] == "Night shift")
+    changed = admin.patch(f"/api/teams/{team['id']}", {"auto_assign": False}, format="json")
+    assert changed.status_code == 200
+    assert supervisor.get("/api/desk/settings").data["hours"] == {"0": ["08:00", "20:00"]}
+    assert supervisor.get("/api/teams").status_code == 200
+    assert supervisor.put("/api/desk/settings", hours, format="json").status_code == 403
+    assert supervisor.post("/api/teams", {"name": "Mine"}, format="json").status_code == 403
+    assert supervisor.patch(f"/api/teams/{team['id']}", {}, format="json").status_code == 403
 
 
 def test_no_password_link_for_demo_accounts(demo_on):

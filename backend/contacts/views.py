@@ -4,6 +4,7 @@ from rest_framework import serializers
 from rest_framework.response import Response
 
 from accounts.serializers import PHONE_RE
+from core.masking import phone_for, sees_numbers
 from core.utils import paginate
 from core.views import PolicyAPIView
 
@@ -45,12 +46,14 @@ class MergeSerializer(serializers.Serializer):
     other = serializers.UUIDField()
 
 
-def contact_dict(c: Contact) -> dict:
+def contact_dict(c: Contact, viewer) -> dict:
+    """`viewer` decides whether the phone number is shown in full (scope phones.full)."""
     return {
         "id": str(c.pk),
         "name": c.name,
         "email": c.email,
-        "phone": c.phone,
+        "phone": phone_for(viewer, c.phone),
+        "phone_masked": bool(c.phone) and not sees_numbers(viewer),
         "company": {"id": str(c.company_id), "name": c.company.name} if c.company else None,
         "tags": c.tags,
         "language": c.language,
@@ -89,15 +92,15 @@ class ContactListView(PolicyAPIView):
             rows = rows.filter(tags__contains=[tag])
         if company := params.get("company", ""):
             rows = rows.filter(company=serializers.UUIDField().run_validation(company))
-        return paginate(self, request, rows, contact_dict)
+        return paginate(self, request, rows, lambda c: contact_dict(c, request.user))
 
     def post(self, request):
         """The answer names contacts with the same email or phone, so the page can offer to merge."""
         data = ContactSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         contact = services.create_contact(request.user, data.validated_data, request)
-        same = [contact_dict(c) for c in services.duplicates_of(contact)[:5]]
-        return Response({**contact_dict(contact), "duplicates": same}, status=201)
+        same = [contact_dict(c, request.user) for c in services.duplicates_of(contact)[:5]]
+        return Response({**contact_dict(contact, request.user), "duplicates": same}, status=201)
 
 
 class ContactView(PolicyAPIView):
@@ -107,9 +110,9 @@ class ContactView(PolicyAPIView):
         contact = get_contact(request, pk)
         return Response(
             {
-                **contact_dict(contact),
+                **contact_dict(contact, request.user),
                 "timeline": services.timeline(request.user, contact),
-                "duplicates": [contact_dict(c) for c in services.duplicates_of(contact)[:5]],
+                "duplicates": [contact_dict(c, request.user) for c in services.duplicates_of(contact)[:5]],
             }
         )
 
@@ -118,7 +121,9 @@ class ContactView(PolicyAPIView):
         data = ContactSerializer(data=request.data, partial=True)
         data.is_valid(raise_exception=True)
         return Response(
-            contact_dict(services.update_contact(request.user, contact, data.validated_data, request))
+            contact_dict(
+                services.update_contact(request.user, contact, data.validated_data, request), request.user
+            )
         )
 
 
@@ -143,7 +148,9 @@ class ContactMergeView(PolicyAPIView):
         data = MergeSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         other = get_contact(request, data.validated_data["other"])
-        return Response(contact_dict(services.merge_contacts(request.user, contact, other, request)))
+        return Response(
+            contact_dict(services.merge_contacts(request.user, contact, other, request), request.user)
+        )
 
 
 class DuplicatesView(PolicyAPIView):
@@ -152,7 +159,10 @@ class DuplicatesView(PolicyAPIView):
     def get(self, request):
         groups = services.duplicate_groups(request.user.org)[:50]
         ids = {pk for g in groups for pk in g["ids"]}
-        rows = {c.pk: contact_dict(c) for c in services.contacts(request.user.org).filter(pk__in=ids)}
+        rows = {
+            c.pk: contact_dict(c, request.user)
+            for c in services.contacts(request.user.org).filter(pk__in=ids)
+        }
         return Response(
             {
                 "results": [

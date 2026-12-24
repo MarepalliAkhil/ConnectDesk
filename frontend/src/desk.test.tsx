@@ -200,15 +200,6 @@ describe('contacts and settings', () => {
     expect(Object.keys(body).sort()).toEqual(['holidays', 'hours', 'time_zone']);
     expect(body.hours).toEqual({ '0': ['09:00', '18:00'], '5': ['09:00', '18:00'] });
   });
-
-  it('marks the person away', async () => {
-    const { calls } = openApp('/dashboard', user('agent'), { 'PUT /desk/availability': { away: true } });
-    const toggle = await screen.findByRole('switch', { name: 'Available for new tickets' });
-    expect(toggle).toBeChecked();
-    await userEvent.click(toggle);
-    await waitFor(() => expect(toggle).not.toBeChecked());
-    expect(calls.find((c) => c.key === 'PUT /desk/availability')!.body).toEqual({ away: true });
-  });
 });
 
 describe('chat widget', () => {

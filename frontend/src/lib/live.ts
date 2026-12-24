@@ -66,6 +66,13 @@ export function useSocket<T>(getTicket: () => Promise<{ ticket: string }>, onEve
   }, [enabled]);
 }
 
+/** The call centre's own queries (lib/calls.ts, lib/sales.ts), as a live event refreshes them. */
+const CALL_QUERIES = ['phone', 'phone-home', 'sales-home', 'calls', 'callbacks', 'wallboard', 'simulator', 'dialer', 'follow-ups'];
+
+export function refreshCalls(client: QueryClient): void {
+  for (const key of CALL_QUERIES) void client.invalidateQueries({ queryKey: [key] });
+}
+
 const DESK_QUERIES = ['home', 'inbox', 'conversation', 'tickets', 'ticket', 'contact'];
 
 /** After a change to a conversation, a ticket or a call: everything that shows them loads again. */
@@ -77,6 +84,7 @@ export function refreshDesk(client: QueryClient): void {
 export function useLiveInvalidation(enabled: boolean): void {
   const client = useQueryClient();
   useLiveEvents((event) => {
+    if (event.kind === 'calls_changed' || event.kind === 'call_ringing') return refreshCalls(client);
     refreshDesk(client);
     if (event.kind === 'desk_changed') return; // lists reload quietly; there is nothing to announce
     void client.invalidateQueries({ queryKey: ['notifications'] });

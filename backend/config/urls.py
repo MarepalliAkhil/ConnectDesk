@@ -17,5 +17,7 @@ urlpatterns = [
     path("api/", include("contacts.urls")),
     path("api/", include("inbox.urls")),
     path("api/", include("tickets.urls")),
+    path("api/", include("calls.urls")),
+    path("api/", include("sales.urls")),
     path("api/", include("notes.urls")),
 ]

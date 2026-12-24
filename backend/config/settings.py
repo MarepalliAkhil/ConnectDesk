@@ -182,6 +182,8 @@ INSTALLED_APPS = [
     "contacts",
     "inbox",
     "tickets",
+    "calls",
+    "sales",
     "notes",  # LaunchPad's example, switched off in shared/product.json; the starter's tests use it
 ]
 
@@ -320,6 +322,13 @@ if REDIS_URL:
 else:
     CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
 WS_TICKET_TTL_SECONDS = 30
+
+# --- Telephony (docs/TELEPHONY.md) ------------------------------------------------
+# Only a simulation exists: no call ever reaches a phone line. A real provider would be added to
+# calls/providers and chosen here.
+TELEPHONY_PROVIDER = (env("TELEPHONY_PROVIDER") or "simulated").lower()
+if TELEPHONY_PROVIDER != "simulated":
+    raise ImproperlyConfigured("TELEPHONY_PROVIDER must be simulated: no other provider is built yet.")
 
 # --- Email delivery (docs/EMAIL.md) ---------------------------------------------
 # "console" logs one line per email and sends nothing (default; tests). "smtp" sends with a mailbox and

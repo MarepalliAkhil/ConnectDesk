@@ -9,7 +9,6 @@ from contacts.views import get_contact
 from core.audit import audit
 from core.utils import paginate
 from core.views import PolicyAPIView
-from demo.access import deny_demo
 from inbox import services as inbox
 from inbox.models import Priority
 from inbox.public import PublicView
@@ -77,12 +76,12 @@ def ticket_dict(t: Ticket, desk: sla.Desk) -> dict:
     }
 
 
-def ticket_detail(t: Ticket) -> dict:
+def ticket_detail(t: Ticket, viewer) -> dict:
     survey = Survey.objects.for_org(t.org).filter(ticket=t).exclude(answered_at=None).first()
     others = Ticket.objects.for_org(t.org).filter(contact=t.contact, merged_into=None).exclude(pk=t.pk)
     return {
         **ticket_dict(t, sla.desk_for(t.org)),
-        "conversation": conversation_detail(t.conversation),
+        "conversation": conversation_detail(t.conversation, viewer),
         "survey": {"rating": survey.rating, "comment": survey.comment} if survey else None,
         "_others": others,
     }
@@ -100,7 +99,7 @@ def answer(request, ticket: Ticket, status: int = 200) -> Response:
     fresh = Ticket.objects.for_org(ticket.org).select_related(
         "contact__company", "team", "assignee", "conversation", "merged_into", "org"
     )
-    data = ticket_detail(fresh.get(pk=ticket.pk))
+    data = ticket_detail(fresh.get(pk=ticket.pk), request.user)
     others = teams.only_visible(request.user, data.pop("_others"))[:10]
     data["other_tickets"] = [
         {"id": str(t.pk), "number": t.code, "subject": t.subject, "status_label": t.get_status_display()}
@@ -279,7 +278,6 @@ class SettingsView(PolicyAPIView):
 
     @transaction.atomic
     def put(self, request):
-        deny_demo(request.user, "change the desk settings")
         data = SettingsSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         values, org = data.validated_data, request.user.org

@@ -214,7 +214,7 @@ export function LogCallDialog({ contact, onClose }: { contact?: Contact; onClose
   const [who, setWho] = useState<Ref | null>(contact ?? null);
   const [values, setValues] = useState({
     direction: 'incoming',
-    number: contact?.phone ?? '',
+    number: contact?.phone_masked ? '' : (contact?.phone ?? ''),
     minutes: '',
     seconds: '',
     outcome: 'answered',
@@ -322,7 +322,7 @@ export function ContactDialog({
   const [values, setValues] = useState({
     name: contact?.name ?? '',
     email: contact?.email ?? '',
-    phone: contact?.phone ?? '',
+    phone: contact?.phone_masked ? '' : (contact?.phone ?? ''),
     company: contact?.company?.id ?? '',
     owner: contact?.owner?.id ?? '',
     language: contact?.language ?? '',
@@ -331,7 +331,15 @@ export function ContactDialog({
   });
   const save = useMutation({
     mutationFn: () => {
-      const body = { ...values, company: values.company || null, owner: values.owner || null, tags: splitTags(values.tags) };
+      const { phone, ...rest } = values;
+      const body = {
+        ...rest,
+        company: values.company || null,
+        owner: values.owner || null,
+        tags: splitTags(values.tags),
+        // A masked number is not sent back: an empty box leaves it as it is.
+        ...((phone || !contact?.phone_masked) && { phone }),
+      };
       return contact
         ? api<Contact>(`/contacts/${contact.id}`, { method: 'PATCH', body })
         : api<Contact>('/contacts', { method: 'POST', body });
@@ -360,7 +368,12 @@ export function ContactDialog({
       <TextField label="Name" data-autofocus required {...field('name')} />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label="Email" type="email" {...field('email')} />
-        <TextField label="Phone" type="tel" {...field('phone')} />
+        <TextField
+          label="Phone"
+          type="tel"
+          hint={contact?.phone_masked ? `Now ${contact.phone}. Empty: stays as it is.` : undefined}
+          {...field('phone')}
+        />
         <SelectField label="Company" {...field('company')}>
           <option value="">None</option>
           {companies.data?.results.map((c) => (

@@ -9,6 +9,7 @@ import { AuthProvider } from '@/auth/AuthContext';
 import { setCurrentOrg } from '@/lib/api';
 import { brand } from '@/lib/product';
 import type { User } from '@/lib/types';
+import { CALL_ANSWERS } from './calls';
 import { DESK_ANSWERS } from './desk';
 
 /** Helpers for whole-app tests: a fake API answered from a table, and an accessibility check. */
@@ -29,6 +30,7 @@ const none = { count: 0, next: null, previous: null, results: [] };
 const consent = { accepted: false, version: '1', accepted_at: null, notice: 'Uses an AI service.' };
 const DEFAULTS: Record<string, unknown> = {
   ...DESK_ANSWERS,
+  ...CALL_ANSWERS,
   'GET /notifications': { ...none, unread_count: 0, held_count: 0 },
   'POST /realtime/ticket': { ticket: 't' },
   'GET /demo/config': { demo_login: false, accounts: [] },

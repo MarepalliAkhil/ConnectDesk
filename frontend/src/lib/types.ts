@@ -147,6 +147,8 @@ export interface Contact {
   phone: string;
   company: Ref | null;
   tags: string[];
+  /** The number shows only its last four digits (sales reps). */
+  phone_masked?: boolean;
   language: string;
   notes: string;
   owner: Ref | null;

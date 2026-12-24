@@ -3,7 +3,6 @@ from rest_framework import serializers
 from rest_framework.response import Response
 
 from core.views import PolicyAPIView
-from demo.access import deny_demo
 
 from . import services
 from .models import Availability, Team, TeamMember
@@ -57,7 +56,6 @@ class TeamListView(PolicyAPIView):
         )
 
     def post(self, request):
-        deny_demo(request.user, "change teams")
         data = TeamSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         services.save_team(request.user, None, data.validated_data, request)
@@ -71,7 +69,6 @@ class TeamView(PolicyAPIView):
         team = Team.objects.for_org(request.user.org).filter(pk=pk).first()
         if team is None:
             raise Http404
-        deny_demo(request.user, "change teams")
         data = TeamSerializer(data=request.data, partial=True)
         data.is_valid(raise_exception=True)
         services.save_team(request.user, team, data.validated_data, request)

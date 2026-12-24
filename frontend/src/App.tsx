@@ -34,6 +34,16 @@ const TicketsPage = lazyPage(() => import('./pages/app/TicketsPage').then((m) =>
 const TicketPage = lazyPage(() => import('./pages/app/TicketPage').then((m) => m.TicketPage));
 const ContactsPage = lazyPage(() => import('./pages/app/ContactsPage').then((m) => m.ContactsPage));
 const ContactPage = lazyPage(() => import('./pages/app/ContactPage').then((m) => m.ContactPage));
+const CallsPage = lazyPage(() => import('./pages/app/CallsPage').then((m) => m.CallsPage));
+const WallboardPage = lazyPage(() => import('./pages/app/WallboardPage').then((m) => m.WallboardPage));
+const CallingPage = lazyPage(() => import('./pages/app/CallingPage').then((m) => m.CallingPage));
+const LeadsPage = lazyPage(() => import('./pages/app/LeadsPage').then((m) => m.LeadsPage));
+const LeadPage = lazyPage(() => import('./pages/app/LeadPage').then((m) => m.LeadPage));
+const CampaignsPage = lazyPage(() => import('./pages/app/CampaignsPage').then((m) => m.CampaignsPage));
+const CampaignPage = lazyPage(() => import('./pages/app/CampaignPage').then((m) => m.CampaignPage));
+const PerformancePage = lazyPage(() => import('./pages/app/PerformancePage').then((m) => m.PerformancePage));
+const CallSettingsPage = lazyPage(() => import('./pages/settings/CallSettingsPage').then((m) => m.CallSettingsPage));
+const SalesSettingsPage = lazyPage(() => import('./pages/settings/SalesSettingsPage').then((m) => m.SalesSettingsPage));
 const NotesPage = lazyPage(() => import('./pages/app/NotesPage').then((m) => m.NotesPage));
 const MembersPage = lazyPage(() => import('./pages/app/MembersPage').then((m) => m.MembersPage));
 const AuditPage = lazyPage(() => import('./pages/app/AuditPage').then((m) => m.AuditPage));
@@ -54,6 +64,16 @@ export const APP_PAGES: { path: string; page: ReactNode }[] = [
   { path: '/tickets/:id', page: <TicketPage /> },
   { path: '/contacts', page: <ContactsPage /> },
   { path: '/contacts/:id', page: <ContactPage /> },
+  { path: '/calls', page: <CallsPage /> },
+  { path: '/wallboard', page: <WallboardPage /> },
+  { path: '/calling', page: <CallingPage /> },
+  { path: '/leads', page: <LeadsPage /> },
+  { path: '/leads/:id', page: <LeadPage /> },
+  { path: '/campaigns', page: <CampaignsPage /> },
+  { path: '/campaigns/:id', page: <CampaignPage /> },
+  { path: '/performance', page: <PerformancePage /> },
+  { path: '/settings/calls', page: <CallSettingsPage /> },
+  { path: '/settings/sales', page: <SalesSettingsPage /> },
   { path: '/notes', page: <NotesPage /> }, // LaunchPad's example, switched off in shared/product.json
   { path: '/members', page: <MembersPage /> },
   { path: '/settings/desk', page: <DeskSettingsPage /> },

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { ConversationDetail } from '@/lib/types';
+import { CallButton } from './calls/CallButton';
 import { Chip } from './ui';
 
 /** Who the conversation is with. */
@@ -17,6 +18,11 @@ export function CustomerCard({ c }: { c: ConversationDetail }) {
         {c.contact.phone && <li>{c.contact.phone}</li>}
         {c.contact.language && <li>Speaks {c.contact.language}</li>}
       </ul>
+      {c.contact.phone && (
+        <div className="mt-3">
+          <CallButton target={{ contact: c.contact.id }} name={c.contact.name} />
+        </div>
+      )}
       {c.contact.tags.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Contact tags">
           {c.contact.tags.map((t) => (

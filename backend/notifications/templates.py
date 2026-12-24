@@ -43,6 +43,8 @@ TEMPLATES: dict[str, Template] = {
     "ticket_assigned": Template("tickets", "Open the ticket"),
     "sla_warning": Template("tickets", "Open the ticket"),
     "sla_breached": Template("tickets", "Open the ticket"),
+    "callback_late": Template("tickets", "Open the callbacks"),
+    "follow_up_due": Template("tickets", "Open your list"),
     "customer_replied": Template("tickets", "Read the message"),
     "chat_waiting": Template("tickets", "Open the chat"),
     # To customers, who have no account and no preferences

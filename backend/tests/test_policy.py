@@ -7,8 +7,10 @@ import pytest
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.utils import timezone
 
 from ai.tools import create_proposal
+from calls.models import Call, Callback, DoNotCall
 from contacts.models import Company
 from core import policy, product
 from core.policy import allowed_principals, load_policy
@@ -19,6 +21,7 @@ from notes.models import Note
 from notifications.models import EmailOutbox
 from orgs.models import Membership
 from orgs.services import invite
+from sales.models import Attempt, Campaign, FollowUp, Lead
 from tickets.services import ticket_from_form
 
 from .conftest import ROLES, client_as, fake_request
@@ -120,6 +123,54 @@ ENDPOINTS = [
     E("tickets.reply", "post", "/api/tickets/{ticket}/reply"),
     E("tickets.note", "post", "/api/tickets/{ticket}/notes"),
     E("tickets.merge", "post", "/api/tickets/{ticket}/merge"),
+    E("phone.use", "get", "/api/phone/me"),
+    E("phone.use", "put", "/api/phone/state"),
+    E("phone.use", "post", "/api/phone/calls/{call}/accept"),
+    E("phone.use", "post", "/api/phone/calls/{call}/end"),
+    E("phone.dial", "post", "/api/phone/dial"),
+    E("phone.wrap_up", "post", "/api/phone/calls/{call}/wrap-up"),
+    E("phone.reveal", "post", "/api/phone/calls/{call}/reveal"),
+    E("phone.history", "get", "/api/phone/calls"),
+    E("phone.history", "get", "/api/phone/calls/{call}"),
+    E("phone.home", "get", "/api/phone/home"),
+    E("phone.settings_read", "get", "/api/phone/settings"),
+    E("phone.settings_update", "put", "/api/phone/settings"),
+    E("ivr.read", "get", "/api/phone/ivr"),
+    E("ivr.manage", "put", "/api/phone/ivr"),
+    E("callbacks.read", "get", "/api/phone/callbacks"),
+    E("callbacks.update", "patch", "/api/phone/callbacks/{callback}"),
+    E("wallboard.read", "get", "/api/phone/wallboard"),
+    E("wallboard.read", "get", "/api/phone/states"),
+    E("simulator.use", "get", "/api/phone/simulate"),
+    E("simulator.use", "post", "/api/phone/simulate"),
+    E("simulator.use", "post", "/api/phone/simulate/{call}"),
+    E("dnc.read", "get", "/api/dnc"),
+    E("dnc.add", "post", "/api/dnc"),
+    E("dnc.manage", "post", "/api/dnc/import"),
+    E("dnc.manage", "delete", "/api/dnc/{dnc}"),
+    E("leads.read", "get", "/api/leads"),
+    E("leads.create", "post", "/api/leads"),
+    E("leads.import", "post", "/api/leads/import"),
+    E("leads.read", "get", "/api/leads/{lead}"),
+    E("leads.update", "patch", "/api/leads/{lead}"),
+    E("dialer.use", "post", "/api/leads/{lead}/call"),
+    E("campaigns.read", "get", "/api/campaigns"),
+    E("campaigns.manage", "post", "/api/campaigns"),
+    E("campaigns.read", "get", "/api/campaigns/{campaign}"),
+    E("campaigns.manage", "patch", "/api/campaigns/{campaign}"),
+    E("dialer.use", "get", "/api/dialer"),
+    E("dialer.use", "post", "/api/dialer"),
+    E("dialer.use", "patch", "/api/dialer"),
+    E("dialer.use", "post", "/api/dialer/next"),
+    E("sales.outcome", "post", "/api/sales/attempts/{attempt}/outcome"),
+    E("follow_ups.read", "get", "/api/follow-ups"),
+    E("follow_ups.update", "post", "/api/follow-ups"),
+    E("follow_ups.update", "patch", "/api/follow-ups/{follow_up}"),
+    E("dialer.use", "post", "/api/follow-ups/{follow_up}/call"),
+    E("sales.rules_read", "get", "/api/sales/rules"),
+    E("sales.rules_manage", "put", "/api/sales/rules"),
+    E("sales.performance", "get", "/api/sales/performance"),
+    E("sales.home", "get", "/api/sales/home"),
     E("public.desk", "get", "/api/public/desk"),
     E("public.contact", "post", "/api/public/contact"),
     E("public.chat", "get", "/api/public/chat"),
@@ -135,7 +186,24 @@ ENDPOINTS = [
     E("notes.read", "get", "/api/notes/{note}/attachment"),
 ]
 DESK_PATHS = tuple(
-    f"/api/{p}" for p in ("desk", "teams", "contacts", "companies", "inbox", "calls", "canned", "tickets")
+    f"/api/{p}"
+    for p in (
+        "desk",
+        "teams",
+        "contacts",
+        "companies",
+        "inbox",
+        "calls",
+        "canned",
+        "tickets",
+        "phone",
+        "dnc",
+        "leads",
+        "campaigns",
+        "dialer",
+        "follow-ups",
+        "sales",
+    )
 )
 ABOUT_ONE_RECORD = [e for e in ENDPOINTS if "{" in e.path]
 
@@ -150,7 +218,20 @@ def world(users, org):
     )
     note = Note.objects.for_org(org).create(title="A note", author=top)
     stored = save_upload(top, SimpleUploadedFile("a.txt", b"hello"))
+    lead = Lead.objects.for_org(org).create(name="Lena", phone="90000 55555", consent_source="Fair")
+    campaign = Campaign.objects.for_org(org).create(name="Spring")
+    call = Call.objects.for_org(org).create(
+        provider="simulated", provider_ref="x", direction="outgoing", status="ended", number="90000 55555"
+    )
+    owed = {"number": "90000 55555", "team": ticket.team, "due_at": timezone.now(), "soon_at": timezone.now()}
     return {
+        "call": call.pk,
+        "callback": Callback.objects.for_org(org).create(reason="missed", **owed).pk,
+        "dnc": DoNotCall.objects.for_org(org).create(number="90000 66666").pk,
+        "lead": lead.pk,
+        "campaign": campaign.pk,
+        "attempt": Attempt.objects.for_org(org).create(call=call, lead=lead, rep=top).pk,
+        "follow_up": FollowUp.objects.for_org(org).create(lead=lead, rep=top, due_at=timezone.now()).pk,
         "ticket": ticket.pk,
         "conversation": ticket.conversation_id,
         "contact": ticket.contact_id,
@@ -208,6 +289,13 @@ def test_unknown_actions_are_denied():
         ("teams.manage", {"admin"}),
         ("canned.manage", {"admin"}),
         ("desk.settings_update", {"admin"}),
+        ("ivr.manage", {"admin"}),
+        ("phone.settings_update", {"admin"}),
+        ("wallboard.read", {"admin", "supervisor"}),
+        ("simulator.use", {"admin", "supervisor"}),
+        ("leads.import", {"admin", "supervisor"}),
+        ("campaigns.manage", {"admin", "supervisor"}),
+        ("dialer.use", {"admin", "supervisor", "sales_rep"}),
         ("contacts.merge", {"admin", "supervisor"}),
         ("platform.demo_reset", {"platform"}),
         ("system.tick", {"internal"}),
@@ -228,8 +316,12 @@ def test_a_viewer_may_change_nothing_of_the_desk():
 
 
 def test_scopes_say_who_sees_every_team(users):
-    seen = {role for role, user in users.items() if policy.in_scope(user, "desk.all_teams")}
-    assert seen == {"admin", "supervisor", "viewer"}
+    for scope, roles in (
+        ("desk.all_teams", {"admin", "supervisor", "viewer"}),
+        ("sales.all_reps", {"admin", "supervisor", "viewer"}),
+        ("phones.full", {"admin", "supervisor", "agent", "viewer"}),
+    ):
+        assert {role for role, user in users.items() if policy.in_scope(user, scope)} == roles
     assert not policy.in_scope(users["admin"], "no.such_scope")
 
 

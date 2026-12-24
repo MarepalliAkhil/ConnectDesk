@@ -516,11 +516,6 @@ export function DeskSettingsPage() {
             : `Teams, opening hours, targets and ready answers.${s?.holidays[0] ? ` Next listed holiday: ${s.holidays[0].name}, ${formatDate(s.holidays[0].date)}.` : ''}`
         }
       />
-      {user!.org.is_demo && !readOnly && (
-        <p className="mb-5 rounded-xl bg-warning-soft px-4 py-3 text-sm text-warning">
-          In the shared demo you can change canned responses. Teams, hours, targets and public pages are for looking only.
-        </p>
-      )}
       {settings.isPending && <PageLoader />}
       {settings.isError && <ErrorNote onRetry={() => void settings.refetch()}>We could not load the settings.</ErrorNote>}
       {s && (

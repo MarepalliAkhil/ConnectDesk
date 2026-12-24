@@ -2,19 +2,19 @@
 
 Every customer conversation, in one desk. ConnectDesk is a customer support and sales calling platform for small and mid-size businesses. Each business is one organisation and sees only its own data.
 
-Everything in the demo is fictional. Calls are simulated: the app never dials. Incoming email is simulated too.
+Everything in the demo is fictional. Calls are simulated: the app never dials (`docs/TELEPHONY.md`). Incoming email is simulated too.
 
 ## Roles
 
 | Role | Sees | May |
 | --- | --- | --- |
-| `admin` | Every team | Everything in the business: people, teams, hours, targets, canned responses, logs |
-| `supervisor` | Every team | Work on any ticket, merge contacts and tickets, read the desk settings |
-| `agent` (Support agent) | Their own teams, and what is assigned to them | Answer, write notes, open, change and merge tickets, log calls, simulate an email |
-| `sales_rep` | The same | The same, except merging tickets and simulating an email |
+| `admin` | Every team | Everything in the business: people, teams, hours, targets, canned responses, the phone menu and queues, logs |
+| `supervisor` | Every team | Work on any ticket, merge contacts and tickets, read the desk and call settings, watch the wallboard, simulate calls, manage campaigns, sales rules and the do-not-call list |
+| `agent` (Support agent) | Their own teams, and what is assigned to them | Answer, write notes, open, change and merge tickets, take and make calls, simulate an email |
+| `sales_rep` | The same | The same, except merging tickets and simulating an email. Also calls leads. Sees only the last four digits of phone numbers, and only their own leads, follow-ups and performance |
 | `viewer` | Every team | Nothing: reading only |
 
-`shared/policy.json` decides. `actions` say what a role may do; `scopes` say how much it sees (`desk.all_teams`). To let agents see every team, add `agent` to that scope.
+`shared/policy.json` decides. `actions` say what a role may do; `scopes` say how much it sees (`desk.all_teams`, `phones.full`, `sales.all_reps`). To let agents see every team, add `agent` to that scope.
 
 Customers have no account. They use the public pages.
 
@@ -26,6 +26,8 @@ Customers have no account. They use the public pages.
 | `contacts` | Contacts, companies, duplicates, merging, the history of a customer |
 | `inbox` | Conversations, messages, internal notes, call log, canned responses, the public form and chat |
 | `tickets` | Tickets, the SLA clock (`docs/SLA.md`), surveys, the home page, the desk settings |
+| `calls` | The simulated call centre: phone menu, queues, agent states, softphone, callbacks, wallboard, do-not-call list (`docs/TELEPHONY.md`) |
+| `sales` | Leads, campaigns, the power dialer, outcomes, follow-ups, performance (`docs/SALES.md`) |
 
 The rules are in each module's `services.py`. LaunchPad's example module, `notes`, is switched off in `shared/product.json`. Its code stays because the starter's own tests use it as their example record.
 
@@ -47,7 +49,9 @@ The rules are in each module's `services.py`. LaunchPad's example module, `notes
 
 **Survey.** Resolving a ticket emails a link for one rating (1 to 5) and a comment. It works once, for seven days. A customer who answered is not asked again for the same ticket.
 
-**Personal data.** A contact's email and phone are encrypted, with a blind index for exact search. The email log keeps the address an email went to in clear text for 30 days, as LaunchPad does.
+**Phone numbers.** Sales reps see `•••••• 1234` everywhere. During their own call they can show the whole number; each time is written to the audit log.
+
+**Personal data.** The email and phone of contacts and leads are encrypted, with a blind index for exact search. The email log keeps the address an email went to in clear text for 30 days, as LaunchPad does.
 
 ## Public pages
 
@@ -61,7 +65,7 @@ Without `desk`, a page belongs to the first demo business in demo mode, or to th
 
 ## Not there yet
 
-- The simulated call centre (day 3). Calls are written down by hand.
+- Real phone calls. Only the simulated provider exists.
 - Receiving real email.
 - Saved views are the three fixed ones: My open, Unassigned, Breaching soon.
 - The assistant has no tools for contacts or tickets yet; it points to pages.

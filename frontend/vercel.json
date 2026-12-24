@@ -9,11 +9,11 @@
     },
     { "source": "/", "destination": "/index.html" },
     {
-      "source": "/:section(audit|contact|contacts|dashboard|email-log|for-recruiters|forgot-password|inbox|invite|login|members|notes|notifications|privacy|profile|register|reset-password|settings|survey|terms|tickets|widget)",
+      "source": "/:section(audit|calling|calls|campaigns|contact|contacts|dashboard|email-log|for-recruiters|forgot-password|inbox|invite|leads|login|members|notes|notifications|performance|privacy|profile|register|reset-password|settings|survey|terms|tickets|wallboard|widget)",
       "destination": "/index.html"
     },
     {
-      "source": "/:section(audit|contact|contacts|dashboard|email-log|for-recruiters|forgot-password|inbox|invite|login|members|notes|notifications|privacy|profile|register|reset-password|settings|survey|terms|tickets|widget)/:rest*",
+      "source": "/:section(audit|calling|calls|campaigns|contact|contacts|dashboard|email-log|for-recruiters|forgot-password|inbox|invite|leads|login|members|notes|notifications|performance|privacy|profile|register|reset-password|settings|survey|terms|tickets|wallboard|widget)/:rest*",
       "destination": "/index.html"
     }
   ],

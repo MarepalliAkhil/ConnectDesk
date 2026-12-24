@@ -22,6 +22,8 @@ MAY_CROSS = {
     "orgs/scoping.py": "defines it",
     "ai/control.py": "the operator's budget covers every organisation",
     "ai/scheduled.py": "nightly clean-up",
+    "calls/scheduled.py": "the cron job catches up every call centre",
+    "sales/scheduled.py": "the cron job reminds every rep",
     "tickets/scheduled.py": "the cron job watches every organisation's deadlines",
     "inbox/public.py": "a public page finds its business by the key in its address",
     "inbox/services.py": "a chat visitor is known only by the secret of their chat",

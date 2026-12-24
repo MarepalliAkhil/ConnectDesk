@@ -19,6 +19,7 @@ import { useActiveSection, useScrollToHash } from '@/lib/sectionSpy';
 const SECTIONS = [
   { id: 'about', label: 'About the product' },
   { id: 'features', label: 'Features' },
+  { id: 'calling', label: 'Call centre and sales calling' },
   { id: 'architecture', label: 'Architecture' },
   ...(featureOn('assistant') ? [{ id: 'ai', label: 'AI and guardrails' }] : []),
   { id: 'me', label: 'About me' },
@@ -54,6 +55,30 @@ const FEATURES = [
   },
 ];
 
+const CALLING = [
+  {
+    title: 'Phone menu and queues',
+    text: 'An editor for “Press 1 for Billing” that refuses loops and keys without a target. Queues have a priority, a longest wait, an overflow team and callbacks.',
+  },
+  {
+    title: 'A phone in the browser',
+    text: 'It rings over the WebSocket with the customer’s card. Accept, hold, mute, warm and cold transfer, then a disposition, notes and a ticket.',
+  },
+  {
+    title: 'Routing that holds up',
+    text: 'One lock per business, so one call never reaches two people. Without a background worker: what was due is applied at the time it was due.',
+  },
+  { title: 'Live wallboard', text: 'Calls waiting, longest wait, service level, abandoned calls and what each person is doing now.' },
+  {
+    title: 'Power dialer',
+    text: 'Calls the leads of a campaign one after the other with a script. Outcomes move the lead by rules a supervisor can change.',
+  },
+  {
+    title: 'Calling rules',
+    text: 'Never a number on the do-not-call list, never without recorded consent, never outside calling hours in the lead’s time zone. The dialer says why it skipped someone.',
+  },
+];
+
 const ARCHITECTURE: Layer[] = [
   {
     title: 'Browser',
@@ -62,7 +87,13 @@ const ARCHITECTURE: Layer[] = [
   },
   {
     title: 'API (Django 5.2, REST framework)',
-    items: ['Permission file, deny by default', 'Contacts, inbox, tickets and teams, each with its own service', 'Business-hours clock', 'Audit log'],
+    items: [
+      'Permission file, deny by default',
+      'Contacts, inbox, tickets, teams, calls and sales, each with its own service',
+      'Telephony adapter with a simulated provider',
+      'Business-hours clock',
+      'Audit log',
+    ],
     link: 'Django ORM, always limited to one organisation',
   },
   { title: 'Data and jobs', items: ['PostgreSQL', 'Encrypted email and phone', 'Email outbox', 'A 15-minute check of every deadline'] },
@@ -132,9 +163,8 @@ export function ForRecruitersPage() {
             <Section id="about" title="About the product">
               <p className="max-w-2xl text-ink-soft">{brand.description}</p>
               <p className="mt-3 max-w-2xl text-ink-soft">
-                Calls are simulated: the app never dials a real number. Today calls are written down by hand, and a simulated call centre is the
-                next step. Incoming email is simulated too, with a form that does what a mail server would. The businesses and customers in the
-                demo are invented.
+                Calls are simulated: the app never dials a real number. Incoming email is simulated too, with a form that does what a mail server would. The businesses and customers
+                in the demo are invented.
               </p>
               <div className="mt-6">
                 <DemoButtons title="Try it as any role" />
@@ -143,6 +173,21 @@ export function ForRecruitersPage() {
             <Section id="features" title="Features">
               <ul className="grid gap-4 sm:grid-cols-2">
                 {FEATURES.map((f) => (
+                  <Card as="li" key={f.title}>
+                    <h3 className="font-semibold text-ink">{f.title}</h3>
+                    <p className="mt-1 text-sm text-ink-soft">{f.text}</p>
+                  </Card>
+                ))}
+              </ul>
+            </Section>
+            <Section id="calling" title="Call centre and sales calling (simulated)">
+              <p className="max-w-2xl text-ink-soft">
+                No real phone call is made or received. A supervisor starts an invented call, or the demo invents a few, and it goes through
+                the menu, the queue and the routing. The phone provider sits behind an adapter; only the simulated one is built.
+                Transcripts are samples.
+              </p>
+              <ul className="mt-6 grid gap-4 sm:grid-cols-2">
+                {CALLING.map((f) => (
                   <Card as="li" key={f.title}>
                     <h3 className="font-semibold text-ink">{f.title}</h3>
                     <p className="mt-1 text-sm text-ink-soft">{f.text}</p>
@@ -159,8 +204,8 @@ export function ForRecruitersPage() {
             {featureOn('assistant') && (
               <Section id="ai" title="AI and guardrails">
                 <p className="max-w-2xl text-ink-soft">
-                  {assistantName} answers questions about the organisation’s records and prepares changes. It is off until an admin switches it
-                  on.
+                  {assistantName} answers questions about the organisation’s records and prepares changes. It is off until an admin switches
+                  it on.
                 </p>
                 <ul className="mt-4 flex max-w-2xl flex-col gap-3">
                   {GUARDRAILS.map((g) => (

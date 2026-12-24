@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import { AvailabilityToggle } from '@/components/AvailabilityToggle';
+import { CallHome } from '@/components/CallHome';
 import { ChartCard } from '@/components/ChartCard';
 import { DemoDataBox } from '@/components/DemoDataBox';
 import { DeskHome } from '@/components/DeskHome';
@@ -26,6 +27,7 @@ export function DashboardPage() {
         actions={isPhone && <AvailabilityToggle />}
       />
       {user!.is_platform_admin && <DemoDataBox />}
+      <CallHome />
       <DeskHome />
       {data.isError && <ErrorNote onRetry={() => void data.refetch()}>We could not load the dashboard.</ErrorNote>}
       {data.data && (

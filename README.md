@@ -1,6 +1,6 @@
 # ConnectDesk
 
-Every customer conversation, in one desk: a customer support and sales calling platform for small and mid-size businesses. Email, web chat, contact forms and calls arrive in one inbox; tickets have targets that run in business hours; every customer has one history. The businesses and customers in the demo are fictional, and calls are simulated.
+Every customer conversation, in one desk: a customer support and sales calling platform for small and mid-size businesses. Email, web chat, contact forms and calls arrive in one inbox; tickets have targets that run in business hours; every customer has one history. The businesses and customers in the demo are fictional, and every phone call is simulated: nothing here dials a number.
 
 Django 5.2, PostgreSQL, React 18, Vite, TypeScript and Tailwind. Accounts, organisations, permissions, the audit log, email, notifications and the assistant come ready made.
 
@@ -29,13 +29,22 @@ npm run dev
 
 Open http://localhost:5173, choose a demo business and a role on the sign-in page. To see the customer side, open http://localhost:5173/widget (chat) or http://localhost:5173/contact (form) in a second browser window.
 
-If the database was seeded before day 2, run `python manage.py seed_demo --reset` once. It replaces demo rows only.
+If the database was seeded before day 3, run `python manage.py migrate` and `python manage.py seed_demo --reset` once. It replaces demo rows only.
 
 The demo accounts are `admin`, `supervisor`, `agent`, `sales_rep` and `viewer` at `demo.example` (Bluekite Broadband), and the same names with `.marigold`, such as `agent.marigold@demo.example` (Marigold Kitchenware). They have no password unless you set `DEMO_PASSWORD` in `backend\.env` before seeding.
 
 For your own account: `python manage.py bootstrap_admin --email you@example.com`.
 
 `backend\.env` was made with new random secrets. On another computer, make one with `python scripts\generate_env.py`.
+
+## Try the call centre
+
+Use two browsers, or one normal and one private window.
+
+1. Sign in as Support agent and set your state (top right) to Available.
+2. In the other window sign in as Supervisor, open Wallboard and choose "Simulate incoming call". Pick the keys for Support and start the call.
+3. The agent's phone rings. Accept, hold, transfer or end the call, then choose a disposition.
+4. Sign in as Sales rep and choose "Start calling".
 
 ## Make it yours
 
@@ -78,6 +87,8 @@ npm run build
 ## More
 
 - `docs\PRODUCT.md`: roles, modules and how things work
+- `docs\TELEPHONY.md`: the simulated call centre, and how a real provider would plug in
+- `docs\SALES.md`: leads, campaigns, the dialer and its rules
 - `docs\SLA.md`: how ticket targets are counted, with examples
 - `docs\PROGRESS.md`: what is done and what is next
 - `docs\ADDING_A_MODULE.md`: add a business module, step by step

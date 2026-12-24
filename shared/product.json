@@ -3,7 +3,7 @@
   "name": "ConnectDesk",
   "slug": "connectdesk",
   "tagline": "Every customer conversation, in one desk.",
-  "description": "ConnectDesk is a customer support and sales calling platform for small and mid-size businesses: a shared inbox for email, web chat, forms and calls, tickets with response targets, and one history for every customer.",
+  "description": "ConnectDesk is a customer support and sales calling platform for small and mid-size businesses: a shared inbox for email, web chat, forms and calls, tickets with response targets, a call centre and a sales dialer (both simulated), and one history for every customer.",
   "currency": "INR",
   "highlights": [
     {
@@ -70,6 +70,36 @@
       "icon": "users"
     },
     {
+      "to": "/calls",
+      "label": "Calls",
+      "icon": "phone"
+    },
+    {
+      "to": "/wallboard",
+      "label": "Wallboard",
+      "icon": "chart"
+    },
+    {
+      "to": "/calling",
+      "label": "Sales calling",
+      "icon": "calendar"
+    },
+    {
+      "to": "/leads",
+      "label": "Leads",
+      "icon": "wallet"
+    },
+    {
+      "to": "/campaigns",
+      "label": "Campaigns",
+      "icon": "layers"
+    },
+    {
+      "to": "/performance",
+      "label": "Performance",
+      "icon": "chart"
+    },
+    {
       "to": "/members",
       "label": "People",
       "icon": "user"
@@ -78,6 +108,16 @@
       "to": "/settings/desk",
       "label": "Desk settings",
       "icon": "layers"
+    },
+    {
+      "to": "/settings/calls",
+      "label": "Call settings",
+      "icon": "phone"
+    },
+    {
+      "to": "/settings/sales",
+      "label": "Sales settings",
+      "icon": "wallet"
     },
     {
       "to": "/settings/organisation",

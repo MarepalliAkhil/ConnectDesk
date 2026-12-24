@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
+import { CallButton } from '@/components/calls/CallButton';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ContactDialog, LogCallDialog, NewTicketDialog } from '@/components/DeskForms';
 import { Icon, type AnyIcon } from '@/components/Icon';
@@ -113,6 +114,7 @@ export function ContactPage() {
         title={c.name}
         actions={
           <>
+            {c.phone && <CallButton target={{ contact: c.id }} name={c.name} />}
             {may('tickets.create') && <Button onClick={() => setDialog('ticket')}>New ticket</Button>}
             {may('calls.log') && (
               <Button variant="secondary" onClick={() => setDialog('call')}>

@@ -7,6 +7,7 @@ from accounts.serializers import PHONE_RE
 from contacts.services import TagsField
 from contacts.views import contact_dict, get_contact
 from core.audit import audit
+from core.masking import phone_for
 from core.utils import paginate
 from core.views import PolicyAPIView
 from teams import services as teams
@@ -75,11 +76,11 @@ def message_dict(m: Message) -> dict:
     }
 
 
-def call_dict(c: CallLog) -> dict:
+def call_dict(c: CallLog, viewer) -> dict:
     return {
         "id": str(c.pk),
         "direction": c.direction,
-        "number": c.number,
+        "number": phone_for(viewer, c.number),
         "duration_seconds": c.duration_seconds,
         "outcome": c.outcome,
         "outcome_label": c.get_outcome_display(),
@@ -120,14 +121,14 @@ def conversation_dict(c: Conversation, desk=None) -> dict:
     return out
 
 
-def conversation_detail(c: Conversation) -> dict:
+def conversation_detail(c: Conversation, viewer) -> dict:
     from tickets import sla
 
     return {
         **conversation_dict(c, sla.desk_for(c.org)),
-        "contact": contact_dict(c.contact),
+        "contact": contact_dict(c.contact, viewer),
         "messages": [message_dict(m) for m in c.messages.select_related("author")],
-        "calls": [call_dict(call) for call in c.calls.select_related("agent")],
+        "calls": [call_dict(call, viewer) for call in c.calls.select_related("agent")],
     }
 
 
@@ -208,7 +209,7 @@ class ConversationView(PolicyAPIView):
     policy_actions = {"GET": "inbox.read", "PATCH": "inbox.update"}
 
     def get(self, request, pk):
-        return Response(conversation_detail(get_conversation(request, pk)))
+        return Response(conversation_detail(get_conversation(request, pk), request.user))
 
     def patch(self, request, pk):
         conversation = get_conversation(request, pk)
@@ -217,7 +218,7 @@ class ConversationView(PolicyAPIView):
         changed = services.update_conversation(request.user, conversation, data.validated_data, request)
         # Whoever hands a conversation to another team may no longer open it; they still get this answer.
         rows = Conversation.objects.for_org(request.user.org).select_related("contact__company", "team")
-        return Response(conversation_detail(rows.get(pk=changed.pk)))
+        return Response(conversation_detail(rows.get(pk=changed.pk), request.user))
 
 
 class ReplyView(PolicyAPIView):
@@ -265,7 +266,9 @@ class CallListView(PolicyAPIView):
         values = dict(data.validated_data)
         contact = get_contact(request, values.pop("contact"))
         call = services.log_call(request.user, contact, values, request)
-        return Response({**call_dict(call), "conversation": str(call.conversation_id)}, status=201)
+        return Response(
+            {**call_dict(call, request.user), "conversation": str(call.conversation_id)}, status=201
+        )
 
 
 # ---------------------------------------------------------------- canned responses
