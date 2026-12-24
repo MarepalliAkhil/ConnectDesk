@@ -8,13 +8,18 @@ from rest_framework.test import APIClient
 
 from accounts.models import User
 from ai.evals import runner
+from contacts.services import duplicate_groups
 from core.models import AuditLog
 from demo import reset, safety, seed
-from demo.access import demo_account_for, demo_email
+from demo.access import BUSINESSES, demo_account_for, demo_email
 from demo.safety import DemoResetRefused, delete_demo_data
+from inbox.models import CannedResponse, Channel, Conversation
 from notes.models import Note
 from orgs.models import Membership, Organisation
 from orgs.services import create_organisation, join
+from tickets import sla
+from tickets.models import Status, Survey, Ticket
+from tickets.services import ticket_from_form
 
 from .conftest import PASSWORD, ROLES, client_as, sign_in
 
@@ -38,7 +43,10 @@ def test_seeding_twice_changes_nothing(db):
     first = snapshot()
     call_command("seed_demo", verbosity=0)
     assert snapshot() == first
-    assert User.objects.count() == len(ROLES) and Organisation.objects.get().is_demo
+    assert User.objects.count() == len(BUSINESSES) * len(ROLES)
+    assert set(Organisation.objects.filter(is_demo=True).values_list("name", flat=True)) == set(
+        BUSINESSES.values()
+    )
     assert seed.demo_status()["missing_roles"] == []
 
 
@@ -52,10 +60,10 @@ def test_seeding_fills_in_only_what_is_missing(db):
 
 
 def test_a_reset_rebuilds_the_demo_and_leaves_every_real_row_alone(users, demo_on):
-    owner = users["owner"]
+    owner = users["admin"]
     client_as(owner).post("/api/notes", {"title": "Real note"}, format="json")
     sign_in(owner)
-    demo = demo_account_for("member")
+    demo = demo_account_for("agent")
     client_as(demo).post("/api/notes", {"title": "Scribble"}, format="json")
     orgs, people = [owner.org.pk], [u.pk for u in users.values()]
 
@@ -71,12 +79,12 @@ def test_a_reset_rebuilds_the_demo_and_leaves_every_real_row_alone(users, demo_o
     assert reset.reset_demo_data()["skipped"] is False
     assert real_rows() == before
     assert not Note.everything.filter(title="Scribble").exists()
-    assert demo_account_for("member").pk != demo.pk
+    assert demo_account_for("agent").pk != demo.pk
 
 
 def test_a_reset_that_would_touch_a_real_row_changes_nothing(users, demo_on):
     # A real person was put in the demo organisation by hand.
-    join(Organisation.objects.get(is_demo=True), users["member"], "viewer")
+    join(demo_account_for("admin").org, users["agent"], "viewer")
     before = snapshot()
     with pytest.raises(DemoResetRefused, match="nothing was changed"):
         delete_demo_data()
@@ -86,7 +94,7 @@ def test_a_reset_that_would_touch_a_real_row_changes_nothing(users, demo_on):
 
 
 def test_a_demo_person_in_a_real_organisation_blocks_the_reset_too(users, demo_on):
-    join(users["owner"].org, demo_account_for("member"), "viewer")
+    join(users["admin"].org, demo_account_for("agent"), "viewer")
     with pytest.raises(DemoResetRefused):
         delete_demo_data()
 
@@ -113,8 +121,39 @@ def test_one_click_sign_in(demo_on, role):
     assert [a["role"] for a in accounts] == list(ROLES) and all(a["ready"] for a in accounts)
 
 
+def test_each_business_has_its_own_accounts(demo_on):
+    response = demo_login("agent", business="marigold")
+    assert response.data["user"]["org"]["name"] == BUSINESSES["marigold"]
+    assert response.data["user"]["email"] == "agent.marigold@demo.example"
+    assert demo_login("agent", business="nowhere").status_code == 400
+
+
+def test_a_demo_from_an_earlier_version_is_taken_over(db):
+    Organisation.objects.create(name="Northwind Demo", is_demo=True)
+    seed.seed_demo()
+    assert safety.demo_orgs().count() == len(BUSINESSES)
+
+
+def test_the_demo_has_what_the_tour_needs(db):
+    counts = seed.seed_demo()
+    assert (counts["people"], counts["contacts"], counts["tickets"]) == (10, 40, 45)
+    assert Conversation.everything.count() == 60
+    assert set(Conversation.everything.values_list("channel", flat=True)) == set(Channel.values)
+    assert set(Ticket.everything.values_list("status", flat=True)) == set(Status.values)
+    assert Survey.everything.exclude(rating=None).count() >= 8
+    for org in safety.demo_orgs():
+        tickets = Ticket.objects.for_org(org)
+        assert tickets.filter(sla.breaching_soon()).exists() and tickets.filter(sla.breached()).exists()
+        assert CannedResponse.objects.for_org(org).count() == 5
+        assert duplicate_groups(org)
+        # The next ticket carries on after the seeded numbers.
+        contact = tickets.first().contact
+        made = ticket_from_form(org, name="A B", email=contact.email, subject="Hi there", message="Hello")
+        assert made.number == tickets.count()
+
+
 def test_switching_signs_the_previous_person_out(demo_on, users):
-    client = sign_in(users["owner"])
+    client = sign_in(users["admin"])
     old = client.cookies[demo_on.REFRESH_COOKIE].value
     assert demo_login("viewer", client).status_code == 200
     client.cookies[demo_on.REFRESH_COOKIE] = old
@@ -122,8 +161,8 @@ def test_switching_signs_the_previous_person_out(demo_on, users):
 
 
 def test_a_real_account_can_never_be_reached(demo_on, users):
-    response = demo_login("owner", email=users["owner"].email, user_id=str(users["owner"].pk))
-    assert response.data["user"]["email"] == demo_email("owner")
+    response = demo_login("admin", email=users["admin"].email, user_id=str(users["admin"].pk))
+    assert response.data["user"]["email"] == demo_email("admin")
     assert demo_login("superuser").status_code == 400
     User.objects.filter(email=demo_email("admin")).delete()
     assert demo_login("admin").status_code == 409  # not replaced by a real admin
@@ -132,7 +171,7 @@ def test_a_real_account_can_never_be_reached(demo_on, users):
 @pytest.mark.parametrize("mode,login", [(True, False), (False, True), (False, False)])
 def test_buttons_need_both_settings(demo_on, mode, login):
     demo_on.DEMO_MODE, demo_on.DEMO_LOGIN_ENABLED = mode, login
-    assert demo_login("owner").status_code == 404
+    assert demo_login("admin").status_code == 404
     assert APIClient().get("/api/demo/config").data == {"demo_login": False, "accounts": []}
 
 
@@ -144,15 +183,15 @@ def test_demo_sign_in_is_rate_limited(demo_on):
 
 def test_demo_accounts_have_no_password_unless_you_set_one(db, monkeypatch):
     seed.seed_demo()
-    assert not demo_account_for("owner").has_usable_password()
+    assert not demo_account_for("admin").has_usable_password()
     delete_demo_data()
     monkeypatch.setenv("DEMO_PASSWORD", PASSWORD)
     seed.seed_demo()
-    assert demo_account_for("owner").check_password(PASSWORD)
+    assert demo_account_for("admin").check_password(PASSWORD)
 
 
 def test_shared_accounts_cannot_change_what_others_rely_on(demo_on):
-    owner = demo_account_for("owner")
+    owner = demo_account_for("admin")
     client = client_as(owner)
     someone = Membership.objects.exclude(user=owner).first().pk
     attempts = [
@@ -170,7 +209,7 @@ def test_shared_accounts_cannot_change_what_others_rely_on(demo_on):
 def test_no_password_link_for_demo_accounts(demo_on):
     from notifications.models import EmailOutbox
 
-    APIClient().post("/api/auth/password-reset", {"email": demo_email("owner")})
+    APIClient().post("/api/auth/password-reset", {"email": demo_email("admin")})
     assert not EmailOutbox.objects.filter(kind="password_reset").exists()
 
 
@@ -202,7 +241,7 @@ def test_background_reset_runs_once_and_reports(settings):
     assert reset.start_reset_in_background() == "started"
     next(t for t in threading.enumerate() if t.name == "demo-reset").join(30)
     assert reset.last_reset()["state"] == "done", reset.last_reset()
-    assert demo_account_for("owner") is not None
+    assert demo_account_for("admin") is not None
     with reset._lock:
         assert reset.start_reset_in_background() == "running"
 
@@ -214,7 +253,7 @@ def test_first_run_free(db, settings, monkeypatch, capsys):
     assert not User.objects.exists() and "DEMO_MODE is not on" in capsys.readouterr().out
     settings.DEMO_MODE = True
     call_command("first_run_free")
-    assert User.objects.count() == len(ROLES)
+    assert User.objects.count() == len(BUSINESSES) * len(ROLES)
     before = snapshot()
     call_command("first_run_free")
     assert "nothing was seeded or reset" in capsys.readouterr().out and snapshot() == before
@@ -233,4 +272,4 @@ def test_evaluation_cases_match_the_demo_data(db):
     report = runner.run_all({r: demo_account_for(r) for r in ROLES})
     failed = [r for results in report["sets"].values() for r in results if not r["passed"]]
     assert not failed and not report["skipped"]
-    assert safety.demo_orgs().count() == 1
+    assert safety.demo_orgs().count() == len(BUSINESSES)

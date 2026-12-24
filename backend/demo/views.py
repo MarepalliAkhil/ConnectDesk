@@ -6,7 +6,7 @@ from core.audit import audit
 from core.product import role_keys
 from core.views import PolicyAPIView
 
-from .access import demo_account_for, demo_config, demo_login_enabled
+from .access import BUSINESSES, MAIN, demo_account_for, demo_config, demo_login_enabled
 
 
 class DemoConfigView(PolicyAPIView):
@@ -41,7 +41,10 @@ class DemoLoginView(PolicyAPIView):
         role = str(request.data.get("role") or "")
         if role not in role_keys():
             return Response({"role": ["Choose one of the demo roles."]}, status=400)
-        user = demo_account_for(role)
+        business = str(request.data.get("business") or MAIN)
+        if business not in BUSINESSES:
+            return Response({"business": ["Choose one of the demo businesses."]}, status=400)
+        user = demo_account_for(role, business)
         if user is None:
             detail = "The demo accounts are not set up on this server yet. Please try again later."
             return Response({"detail": detail, "code": "demo_accounts_missing"}, status=409)

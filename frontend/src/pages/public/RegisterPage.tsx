@@ -45,7 +45,7 @@ export function RegisterPage() {
   };
 
   return (
-    <AuthCard title="Create account" intro="You will be the owner of a new organisation. Joining an existing one? Ask its owner for an invite.">
+    <AuthCard title="Create account" intro="You will be the admin of a new organisation. Joining an existing one? Ask its admin for an invite.">
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         {formError && <ErrorNote>{formError}</ErrorNote>}
         <TextField label="Your name" autoComplete="name" {...text('full_name')} />

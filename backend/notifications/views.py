@@ -13,7 +13,7 @@ from .models import EmailOutbox, Notification
 from .services import bell, issue_ws_ticket, visible_notifications
 
 # The log shows that these were sent, never their text: it holds a link that works for whoever opens it.
-PRIVATE_KINDS = ("invite", "password_reset")
+PRIVATE_KINDS = ("invite", "password_reset", "csat_survey")
 
 
 def notification_dict(n: Notification) -> dict:

@@ -156,7 +156,7 @@ export function Assistant() {
                 <p className="text-sm text-ink-soft">
                   {status.data?.available
                     ? 'Ask about your work here. I can prepare changes, and nothing happens until you confirm.'
-                    : 'I can point you to the right page. An owner can switch on full answers under Assistant.'}
+                    : 'I can point you to the right page. An admin can switch on full answers under Assistant.'}
                 </p>
               )
             )}

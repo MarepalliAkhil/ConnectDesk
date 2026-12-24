@@ -113,7 +113,7 @@ def test_limits_delay_an_email_and_never_drop_it(db, smtp):
 
 def test_failures_back_off_then_give_up_without_storing_a_secret(db, smtp, users):
     smtp.EMAIL_MAX_ATTEMPTS = 3
-    email = write(org=users["owner"].org)
+    email = write(org=users["admin"].org)
     now = timezone.now()
     with mock.patch.object(delivery, "send_smtp", side_effect=OSError(f"login {PASSWORD} refused")):
         assert delivery.deliver(email.pk, now=now) == EmailStatus.QUEUED
@@ -140,7 +140,7 @@ def test_two_workers_never_send_the_same_email(db, smtp):
 
 
 def test_people_choose_which_emails_they_get(users):
-    person = users["member"]
+    person = users["agent"]
     client_as(person).put("/api/profile/notifications", {"prefs": {"updates": False}}, format="json")
     notify(person, kind="note_shared", title="Not by email")
     notify(person, kind="role_changed", title="By email")

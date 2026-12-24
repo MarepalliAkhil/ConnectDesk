@@ -9,17 +9,17 @@
     },
     { "source": "/", "destination": "/index.html" },
     {
-      "source": "/:section(audit|dashboard|email-log|for-recruiters|forgot-password|invite|login|members|notes|notifications|privacy|profile|register|reset-password|settings|terms)",
+      "source": "/:section(audit|contact|contacts|dashboard|email-log|for-recruiters|forgot-password|inbox|invite|login|members|notes|notifications|privacy|profile|register|reset-password|settings|survey|terms|tickets|widget)",
       "destination": "/index.html"
     },
     {
-      "source": "/:section(audit|dashboard|email-log|for-recruiters|forgot-password|invite|login|members|notes|notifications|privacy|profile|register|reset-password|settings|terms)/:rest*",
+      "source": "/:section(audit|contact|contacts|dashboard|email-log|for-recruiters|forgot-password|inbox|invite|login|members|notes|notifications|privacy|profile|register|reset-password|settings|survey|terms|tickets|widget)/:rest*",
       "destination": "/index.html"
     }
   ],
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/((?!widget$).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -29,6 +29,20 @@
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "same-origin" },
         { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+        { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" }
+      ]
+    },
+    {
+      "source": "/widget",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' wss://*.onrender.com; frame-ancestors *; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
+        },
+        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "same-origin" },
         { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
         { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" }
       ]

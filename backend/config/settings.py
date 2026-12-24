@@ -178,7 +178,11 @@ INSTALLED_APPS = [
     "ai",
     "demo",
     # Business modules (docs/ADDING_A_MODULE.md)
-    "notes",
+    "teams",
+    "contacts",
+    "inbox",
+    "tickets",
+    "notes",  # LaunchPad's example, switched off in shared/product.json; the starter's tests use it
 ]
 
 MIDDLEWARE = [
@@ -214,6 +218,7 @@ AUTH_PASSWORD_VALIDATORS = [
 PASSWORD_RESET_MINUTES = env_int("PASSWORD_RESET_MINUTES", 30)
 PASSWORD_RESET_PER_EMAIL_PER_HOUR = env_int("PASSWORD_RESET_PER_EMAIL_PER_HOUR", 3)
 INVITE_DAYS = env_int("INVITE_DAYS", 7)
+SURVEY_DAYS = env_int("SURVEY_DAYS", 7)  # how long a satisfaction survey link works
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
@@ -275,6 +280,12 @@ REST_FRAMEWORK = {
         "contact": env("THROTTLE_CONTACT", "5/hour"),
         "invite": env("THROTTLE_INVITE", "30/hour"),
         "assistant": env("THROTTLE_ASSISTANT", "30/min"),
+        # Public pages, per visitor IP
+        "public_contact": env("THROTTLE_PUBLIC_CONTACT", "5/hour"),
+        "public_chat_start": env("THROTTLE_PUBLIC_CHAT_START", "10/hour"),
+        "public_chat_message": env("THROTTLE_PUBLIC_CHAT_MESSAGE", "20/min"),
+        "public_survey": env("THROTTLE_PUBLIC_SURVEY", "30/hour"),
+        "receive_email": env("THROTTLE_RECEIVE_EMAIL", "60/hour"),
     },
     "NUM_PROXIES": env_int("NUM_PROXIES", 0),
     "TEST_REQUEST_DEFAULT_FORMAT": "json",

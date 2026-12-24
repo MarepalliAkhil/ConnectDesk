@@ -7,6 +7,7 @@ import { can, navFor } from '@/lib/policy';
 import { brand, readFlag, writeFlag, type NavItem } from '@/lib/product';
 import type { User } from '@/lib/types';
 import { Assistant } from './Assistant';
+import { AvailabilityToggle } from './AvailabilityToggle';
 import { BrandMark } from './BrandMark';
 import { Icon } from './Icon';
 import { LiveToasts } from './LiveToasts';
@@ -40,7 +41,7 @@ function Sidebar({ user, collapsed = false, onToggle }: { user: User; collapsed?
         <ul className="flex flex-col gap-1">
           {items.map((item) => (
             <li key={item.to}>
-              <NavLink to={item.to} end title={collapsed ? item.label : undefined} className="nav-item group">
+              <NavLink to={item.to} title={collapsed ? item.label : undefined} className="nav-item group">
                 {({ isActive }) => (
                   <>
                     <span
@@ -260,6 +261,7 @@ export function AppShell() {
           )}
           <div className="ml-auto flex min-w-0 items-center justify-end gap-2">
             <PageSearch items={items} />
+            {!isPhone && <AvailabilityToggle />}
             <NotificationBell />
             <span className="inline-flex max-[359px]:hidden">
               <ProfileMenu />

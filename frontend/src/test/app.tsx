@@ -9,6 +9,7 @@ import { AuthProvider } from '@/auth/AuthContext';
 import { setCurrentOrg } from '@/lib/api';
 import { brand } from '@/lib/product';
 import type { User } from '@/lib/types';
+import { DESK_ANSWERS } from './desk';
 
 /** Helpers for whole-app tests: a fake API answered from a table, and an accessibility check. */
 export const user = (role: string, extra: Partial<User> = {}): User => ({
@@ -27,6 +28,7 @@ export const user = (role: string, extra: Partial<User> = {}): User => ({
 const none = { count: 0, next: null, previous: null, results: [] };
 const consent = { accepted: false, version: '1', accepted_at: null, notice: 'Uses an AI service.' };
 const DEFAULTS: Record<string, unknown> = {
+  ...DESK_ANSWERS,
   'GET /notifications': { ...none, unread_count: 0, held_count: 0 },
   'POST /realtime/ticket': { ticket: 't' },
   'GET /demo/config': { demo_login: false, accounts: [] },
@@ -53,6 +55,7 @@ const DEFAULTS: Record<string, unknown> = {
 export type Answer = unknown | ((body: unknown) => { status?: number; body?: unknown });
 export interface Call {
   key: string;
+  url: string;
   body: unknown;
   headers: Record<string, string>;
 }
@@ -79,7 +82,7 @@ export function openApp(path: string, me: User | null, answers: Record<string, A
   vi.stubGlobal('fetch', async (input: string, init: RequestInit = {}) => {
     const key = `${init.method ?? 'GET'} ${input.replace('/api', '').split('?')[0]}`;
     const body: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
-    calls.push({ key, body, headers: init.headers as Record<string, string> });
+    calls.push({ key, url: input, body, headers: init.headers as Record<string, string> });
     if (!(key in table)) throw new Error(`No answer for ${key}`);
     const answer = table[key];
     const { status = 200, body: out = null } = typeof answer === 'function' ? answer(body) : { body: answer };

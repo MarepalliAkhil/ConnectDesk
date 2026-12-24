@@ -14,11 +14,11 @@ from .test_files import upload
 
 @pytest.fixture
 def note(users):
-    return services.create_note(users["member"], title="Printer", body="Call them on Monday")
+    return services.create_note(users["agent"], title="Printer", body="Call them on Monday")
 
 
 def test_write_search_edit_and_delete(users, note):
-    client = client_as(users["member"])
+    client = client_as(users["agent"])
     made = client.post("/api/notes", {"title": "  Pricing  ", "body": "Flat price"}, format="json")
     assert made.status_code == 201 and made.data["title"] == "Pricing" and made.data["can_edit"] is True
     assert [n["title"] for n in client.get("/api/notes?q=monday").data["results"]] == ["Printer"]
@@ -32,10 +32,10 @@ def test_write_search_edit_and_delete(users, note):
 
 @pytest.mark.parametrize(
     "role,allowed",
-    [("owner", True), ("admin", True), ("manager", True), ("member", False), ("viewer", False)],
+    [("admin", True), ("supervisor", True), ("agent", False), ("sales_rep", False), ("viewer", False)],
 )
 def test_only_managers_and_above_change_someone_elses_note(users, note, make_user, role, allowed):
-    person = make_user(users["member"].org, role)
+    person = make_user(users["agent"].org, role)
     client = client_as(person)
     url = f"/api/notes/{note.pk}"
     assert client.get(url).data["can_edit"] is allowed
@@ -44,15 +44,15 @@ def test_only_managers_and_above_change_someone_elses_note(users, note, make_use
 
 
 def test_pinning_tells_everyone_else_once(users, note):
-    services.update_note(users["owner"], note, {"pinned": True})
-    services.update_note(users["owner"], note, {"pinned": True, "title": "Printer!"})
+    services.update_note(users["admin"], note, {"pinned": True})
+    services.update_note(users["admin"], note, {"pinned": True, "title": "Printer!"})
     told = Notification.objects.filter(kind="note_shared")
-    assert told.count() == len(users) - 1 and not told.filter(user=users["owner"]).exists()
+    assert told.count() == len(users) - 1 and not told.filter(user=users["admin"]).exists()
 
 
 def test_whoever_reads_a_note_can_download_its_file(users, stranger):
-    file_id = upload(users["member"], "plan.txt", b"the plan").data["id"]
-    client = client_as(users["member"])
+    file_id = upload(users["agent"], "plan.txt", b"the plan").data["id"]
+    client = client_as(users["agent"])
     note = client.post("/api/notes", {"title": "Plan", "attachment": file_id}, format="json").data
     assert note["attachment"]["name"] == "plan.txt"
     url = f"/api/notes/{note['id']}/attachment"
@@ -63,7 +63,7 @@ def test_whoever_reads_a_note_can_download_its_file(users, stranger):
 def test_only_your_own_upload_can_be_attached(users, stranger):
     for other in (users["admin"], stranger):
         file_id = upload(other, "secret.txt", b"not yours").data["id"]
-        response = client_as(users["member"]).post(
+        response = client_as(users["agent"]).post(
             "/api/notes", {"title": "Steal", "attachment": file_id}, format="json"
         )
         assert response.status_code == 400
@@ -71,7 +71,7 @@ def test_only_your_own_upload_can_be_attached(users, stranger):
 
 
 def test_dashboard_counts_the_organisation(users, note, stranger):
-    tiles = {t["key"]: t["value"] for t in client_as(users["owner"]).get("/api/dashboard").data["tiles"]}
+    tiles = {t["key"]: t["value"] for t in client_as(users["admin"]).get("/api/dashboard").data["tiles"]}
     assert tiles == {"people": len(users), "notes": 1, "my_notes": 0}
     viewer = client_as(users["viewer"]).get("/api/dashboard").data
     assert "people" not in {t["key"] for t in viewer["tiles"]}

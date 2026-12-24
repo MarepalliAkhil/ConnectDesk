@@ -13,5 +13,9 @@ urlpatterns = [
     path("api/", include("ai.urls")),
     path("api/", include("demo.urls")),
     # Business modules (docs/ADDING_A_MODULE.md)
+    path("api/", include("teams.urls")),
+    path("api/", include("contacts.urls")),
+    path("api/", include("inbox.urls")),
+    path("api/", include("tickets.urls")),
     path("api/", include("notes.urls")),
 ]

@@ -9,14 +9,17 @@ from django.core.exceptions import ImproperlyConfigured
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 from ai.tools import create_proposal
+from contacts.models import Company
 from core import policy, product
 from core.policy import allowed_principals, load_policy
 from core.views import PolicyAPIView
 from files.storage import save_upload
+from inbox.models import CannedResponse
 from notes.models import Note
 from notifications.models import EmailOutbox
 from orgs.models import Membership
 from orgs.services import invite
+from tickets.services import ticket_from_form
 
 from .conftest import ROLES, client_as, fake_request
 from .policy_helper import PRINCIPALS, E, check, check_isolation, routed_actions
@@ -80,6 +83,50 @@ ENDPOINTS = [
     E("ai.settings", "put", "/api/ai/settings"),
     E("ai.usage", "get", "/api/ai/usage"),
     # Business modules: list yours here.
+    E("desk.home", "get", "/api/desk/home"),
+    E("desk.availability_read", "get", "/api/desk/availability"),
+    E("desk.availability_update", "put", "/api/desk/availability"),
+    E("desk.settings_read", "get", "/api/desk/settings"),
+    E("desk.settings_update", "put", "/api/desk/settings"),
+    E("teams.read", "get", "/api/teams"),
+    E("teams.manage", "post", "/api/teams"),
+    E("teams.manage", "patch", "/api/teams/{team}"),
+    E("contacts.read", "get", "/api/contacts"),
+    E("contacts.create", "post", "/api/contacts"),
+    E("contacts.read", "get", "/api/contacts/duplicates"),
+    E("contacts.read", "get", "/api/contacts/{contact}"),
+    E("contacts.update", "patch", "/api/contacts/{contact}"),
+    E("contacts.note", "post", "/api/contacts/{contact}/notes"),
+    E("contacts.merge", "post", "/api/contacts/{contact}/merge"),
+    E("contacts.read", "get", "/api/companies"),
+    E("companies.create", "post", "/api/companies"),
+    E("companies.update", "patch", "/api/companies/{company}"),
+    E("inbox.read", "get", "/api/inbox"),
+    E("inbox.receive_email", "post", "/api/inbox/receive-email"),
+    E("inbox.read", "get", "/api/inbox/{conversation}"),
+    E("inbox.update", "patch", "/api/inbox/{conversation}"),
+    E("inbox.reply", "post", "/api/inbox/{conversation}/reply"),
+    E("inbox.note", "post", "/api/inbox/{conversation}/notes"),
+    E("calls.log", "post", "/api/calls"),
+    E("canned.read", "get", "/api/canned"),
+    E("canned.manage", "post", "/api/canned"),
+    E("canned.read", "get", "/api/canned/{canned}?conversation={conversation}"),
+    E("canned.manage", "patch", "/api/canned/{canned}"),
+    E("canned.manage", "delete", "/api/canned/{canned}"),
+    E("tickets.read", "get", "/api/tickets"),
+    E("tickets.create", "post", "/api/tickets"),
+    E("tickets.read", "get", "/api/tickets/{ticket}"),
+    E("tickets.update", "patch", "/api/tickets/{ticket}"),
+    E("tickets.reply", "post", "/api/tickets/{ticket}/reply"),
+    E("tickets.note", "post", "/api/tickets/{ticket}/notes"),
+    E("tickets.merge", "post", "/api/tickets/{ticket}/merge"),
+    E("public.desk", "get", "/api/public/desk"),
+    E("public.contact", "post", "/api/public/contact"),
+    E("public.chat", "get", "/api/public/chat"),
+    E("public.chat", "post", "/api/public/chat"),
+    E("public.chat", "post", "/api/public/chat/socket"),
+    E("public.survey", "get", "/api/public/survey"),
+    E("public.survey", "post", "/api/public/survey"),
     E("notes.read", "get", "/api/notes"),
     E("notes.create", "post", "/api/notes"),
     E("notes.read", "get", "/api/notes/{note}"),
@@ -87,6 +134,9 @@ ENDPOINTS = [
     E("notes.delete", "delete", "/api/notes/{note}"),
     E("notes.read", "get", "/api/notes/{note}/attachment"),
 ]
+DESK_PATHS = tuple(
+    f"/api/{p}" for p in ("desk", "teams", "contacts", "companies", "inbox", "calls", "canned", "tickets")
+)
 ABOUT_ONE_RECORD = [e for e in ENDPOINTS if "{" in e.path]
 
 
@@ -95,9 +145,18 @@ def world(users, org):
     """One record of everything, in the first organisation."""
     top = users[ROLES[0]]
 
+    ticket = ticket_from_form(
+        org, name="Mina Das", email="mina@mailbox.in", subject="Help", message="It broke today."
+    )
     note = Note.objects.for_org(org).create(title="A note", author=top)
     stored = save_upload(top, SimpleUploadedFile("a.txt", b"hello"))
     return {
+        "ticket": ticket.pk,
+        "conversation": ticket.conversation_id,
+        "contact": ticket.contact_id,
+        "team": ticket.team_id,
+        "company": Company.objects.for_org(org).create(name="Das Traders").pk,
+        "canned": CannedResponse.objects.for_org(org).create(title="Hi", body="Hello").pk,
         "note": note.pk,
         "file": stored.pk,
         "member": Membership.objects.get(org=org, user=users[ROLES[-1]]).pk,
@@ -139,13 +198,17 @@ def test_unknown_actions_are_denied():
 @pytest.mark.parametrize(
     "action,expected",
     [
-        ("members.update", {"owner", "admin"}),
-        ("invites.manage", {"owner", "admin"}),
-        ("org.update", {"owner", "admin"}),
-        ("audit.list", {"owner", "admin"}),
-        ("outbox.list", {"owner", "admin"}),
-        ("ai.settings", {"owner", "admin"}),
-        ("ai.usage", {"owner", "admin"}),
+        ("members.update", {"admin"}),
+        ("invites.manage", {"admin"}),
+        ("org.update", {"admin"}),
+        ("audit.list", {"admin"}),
+        ("outbox.list", {"admin"}),
+        ("ai.settings", {"admin"}),
+        ("ai.usage", {"admin"}),
+        ("teams.manage", {"admin"}),
+        ("canned.manage", {"admin"}),
+        ("desk.settings_update", {"admin"}),
+        ("contacts.merge", {"admin", "supervisor"}),
         ("platform.demo_reset", {"platform"}),
         ("system.tick", {"internal"}),
         ("system.nightly", {"internal"}),
@@ -155,6 +218,25 @@ def test_unknown_actions_are_denied():
 def test_sensitive_actions_stay_narrow(action, expected):
     """Guards against someone loosening policy.json by accident."""
     assert allowed_principals(action) == frozenset(expected)
+
+
+def test_a_viewer_may_change_nothing_of_the_desk():
+    writes = [e for e in ENDPOINTS if e.method != "get" and e.path.startswith(DESK_PATHS)]
+    assert len(writes) > 20
+    for endpoint in writes:
+        assert "viewer" not in allowed_principals(endpoint.action), endpoint
+
+
+def test_scopes_say_who_sees_every_team(users):
+    seen = {role for role, user in users.items() if policy.in_scope(user, "desk.all_teams")}
+    assert seen == {"admin", "supervisor", "viewer"}
+    assert not policy.in_scope(users["admin"], "no.such_scope")
+
+
+def test_the_product_ships_without_the_example_module():
+    shipped = json.loads(settings.PRODUCT_PATH.read_text(encoding="utf-8"))
+    assert shipped["features"]["notes"] is False
+    assert "/notes" not in {item["to"] for item in shipped["nav"]}
 
 
 def test_platform_actions_need_the_operator_not_a_role(users):
@@ -185,8 +267,8 @@ def test_a_broken_policy_file_is_refused():
         {"default": "allow"},
         {"actions": {"x": {"roles": []}}},
         {"actions": {"x": {"roles": ["superuser"]}}},
-        {"actions": {"x": {"roles": ["internal", "owner"]}}},
-        {"actions": {"x": {"roles": ["owner"], "feature": "nope"}}},
+        {"actions": {"x": {"roles": ["internal", "admin"]}}},
+        {"actions": {"x": {"roles": ["admin"], "feature": "nope"}}},
     ):
         with pytest.raises(ImproperlyConfigured):
             policy.validate({**raw, **change}, ROLES, features)

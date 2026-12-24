@@ -11,7 +11,7 @@ from files.models import StoredFile
 
 from .models import Note
 
-MANAGES_ALL = "manager"  # this role and those above it may change anyone's notes
+MANAGES_ALL = "supervisor"  # this role and those above it may change anyone's notes
 
 
 def visible_notes(user):

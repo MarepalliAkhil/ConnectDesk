@@ -34,7 +34,7 @@ def upload(user, name, content, content_type="application/octet-stream"):
     ],
 )
 def test_allowed_types(users, name, content):
-    assert upload(users["member"], name, content).status_code == 201
+    assert upload(users["agent"], name, content).status_code == 201
 
 
 @pytest.mark.parametrize(
@@ -49,32 +49,32 @@ def test_allowed_types(users, name, content):
     ],
 )
 def test_refused_types_whatever_the_browser_claims(users, name, content):
-    response = upload(users["member"], name, content, "image/png")
+    response = upload(users["agent"], name, content, "image/png")
     assert response.status_code == 400 and "file" in response.data
 
 
 def test_size_limit(users, settings):
     settings.UPLOAD_MAX_BYTES = 1024
-    assert upload(users["member"], "a.txt", b"x" * 1024).status_code == 201
-    assert upload(users["member"], "a.txt", b"x" * 1025).status_code == 400
-    assert client_as(users["member"]).post("/api/files", {}).status_code == 400
+    assert upload(users["agent"], "a.txt", b"x" * 1024).status_code == 201
+    assert upload(users["agent"], "a.txt", b"x" * 1025).status_code == 400
+    assert client_as(users["agent"]).post("/api/files", {}).status_code == 400
 
 
 def test_files_are_encrypted_named_safely_and_always_downloaded(users):
-    file_id = upload(users["member"], '../../we"ird.txt', b"very private words").data["id"]
+    file_id = upload(users["agent"], '../../we"ird.txt', b"very private words").data["id"]
     row = StoredFile.everything.get(pk=file_id)
     assert b"private" not in bytes(row.data) and "/" not in row.original_name
-    response = client_as(users["member"]).get(f"/api/files/{file_id}")
+    response = client_as(users["agent"]).get(f"/api/files/{file_id}")
     assert response.content == b"very private words"
     assert response["Content-Disposition"].startswith("attachment;")
     assert response["X-Content-Type-Options"] == "nosniff"
 
 
 def test_only_the_uploader_reaches_a_file(users):
-    file_id = upload(users["member"], "a.txt", b"mine").data["id"]
-    for role in ("owner", "admin", "manager", "viewer"):
+    file_id = upload(users["agent"], "a.txt", b"mine").data["id"]
+    for role in ("admin", "supervisor", "sales_rep", "viewer"):
         assert client_as(users[role]).get(f"/api/files/{file_id}").status_code == 404
-    assert client_as(users["member"]).delete(f"/api/files/{file_id}").status_code == 204
+    assert client_as(users["agent"]).delete(f"/api/files/{file_id}").status_code == 204
 
 
 def test_detect_does_not_trust_a_zip():

@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import about from '@shared/about-me.json';
 import { DemoButtons } from '@/components/DemoButtons';
+import { HiddenField } from '@/components/HiddenField';
 import { Icon } from '@/components/Icon';
 import { ArchitectureDiagram, Section, SectionBar, SectionMenu, type Layer } from '@/components/RecruiterSections';
 import { Button, buttonClass, Card, Chip, ErrorNote, SuccessNote, TextAreaField, TextField } from '@/components/ui';
@@ -12,9 +13,8 @@ import { assistantName, brand, featureOn } from '@/lib/product';
 import { useActiveSection, useScrollToHash } from '@/lib/sectionSpy';
 
 /*
- * "For recruiters": a template page. Rewrite FEATURES, ARCHITECTURE and GUARDRAILS for your product; the
- * About me section comes from shared/about-me.json and the links from "author" in shared/product.json.
- * Keep every claim true of the code: people do check.
+ * "For recruiters". The About me section comes from shared/about-me.json and the links from "author" in
+ * shared/product.json. Keep every claim true of the code: people do check.
  */
 const SECTIONS = [
   { id: 'about', label: 'About the product' },
@@ -26,26 +26,46 @@ const SECTIONS = [
 ];
 
 const FEATURES = [
-  { title: 'Accounts', text: 'Registration, sign-in, invites and password reset. Sessions live in cookies that scripts cannot read.' },
-  { title: 'Organisations', text: 'Every record belongs to one organisation, and a query that forgets to say which one fails.' },
-  { title: 'Permissions', text: 'One file lists who may do what. Tests check every role against every action, allowed and refused.' },
-  { title: 'Audit log', text: 'Sign-ins, role changes, downloads and settings changes are recorded, without personal details.' },
-  { title: 'Email', text: 'Messages wait in an outbox and are retried when delivery fails, so nothing is lost.' },
-  { title: 'Notifications', text: 'A bell, live toasts and quiet hours that hold what can wait until morning.' },
+  {
+    title: 'One inbox',
+    text: 'Email, web chat, contact form and phone calls in one list, with filters, search and views such as “Unassigned” and “Breaching soon”.',
+  },
+  {
+    title: 'Live web chat',
+    text: 'A chat page a business can put on its own website. Answers appear at once over a WebSocket; internal notes never leave the team.',
+  },
+  {
+    title: 'Tickets with targets',
+    text: 'First-answer and solution targets count business hours only, skip holidays and pause while the customer has the next move.',
+  },
+  {
+    title: 'Warnings that go out once',
+    text: 'The assignee hears before a deadline and the supervisor after it: bell, toast and email, each recorded in the audit log.',
+  },
+  { title: 'Fair assignment', text: 'A team can hand out tickets in turn. People marked away are skipped and go first when they return.' },
+  {
+    title: 'One history per customer',
+    text: 'Contacts with encrypted email and phone, duplicate detection, merging, and every conversation, ticket, call and note in order.',
+  },
+  { title: 'Satisfaction', text: 'Solving a ticket sends a one-question survey. The link works once and expires after seven days.' },
+  {
+    title: 'Permissions and audit',
+    text: 'One file lists who may do what. Tests check every role against every action, allowed and refused, and sensitive actions are logged.',
+  },
 ];
 
 const ARCHITECTURE: Layer[] = [
   {
     title: 'Browser',
-    items: ['React 18 and TypeScript', 'Vite and Tailwind', 'Light, dark and reduced motion'],
+    items: ['React 18 and TypeScript', 'Vite and Tailwind', 'Chat widget and public form', 'Light, dark and reduced motion'],
     link: 'HTTPS, HttpOnly session cookie and CSRF; WebSocket for live updates',
   },
   {
     title: 'API (Django 5.2, REST framework)',
-    items: ['Permission file, deny by default', 'Rules in one service per module', 'Audit log', 'AI provider adapter'],
+    items: ['Permission file, deny by default', 'Contacts, inbox, tickets and teams, each with its own service', 'Business-hours clock', 'Audit log'],
     link: 'Django ORM, always limited to one organisation',
   },
-  { title: 'Data and jobs', items: ['PostgreSQL', 'Encrypted personal fields', 'Email outbox', 'Scheduled hooks'] },
+  { title: 'Data and jobs', items: ['PostgreSQL', 'Encrypted email and phone', 'Email outbox', 'A 15-minute check of every deadline'] },
 ];
 
 const GUARDRAILS = [
@@ -85,13 +105,7 @@ function ContactForm() {
       <TextField label="Your name" autoComplete="name" {...field('name')} />
       <TextField label="Email" type="email" autoComplete="email" {...field('email')} />
       <TextAreaField label="Message" hint="At least 20 characters." {...field('message')} />
-      {/* People never see or reach this field; automated senders fill it in. */}
-      <div hidden>
-        <label>
-          Website
-          <input tabIndex={-1} autoComplete="off" value={values.website} onChange={(e) => setValues({ ...values, website: e.target.value })} />
-        </label>
-      </div>
+      <HiddenField value={values.website} onChange={(website) => setValues({ ...values, website })} />
       <Button type="submit" className="self-start" disabled={send.isPending}>
         {send.isPending ? 'Sending…' : 'Send message'}
       </Button>
@@ -117,6 +131,11 @@ export function ForRecruitersPage() {
           <div className="flex flex-col gap-10">
             <Section id="about" title="About the product">
               <p className="max-w-2xl text-ink-soft">{brand.description}</p>
+              <p className="mt-3 max-w-2xl text-ink-soft">
+                Calls are simulated: the app never dials a real number. Today calls are written down by hand, and a simulated call centre is the
+                next step. Incoming email is simulated too, with a form that does what a mail server would. The businesses and customers in the
+                demo are invented.
+              </p>
               <div className="mt-6">
                 <DemoButtons title="Try it as any role" />
               </div>
@@ -140,7 +159,7 @@ export function ForRecruitersPage() {
             {featureOn('assistant') && (
               <Section id="ai" title="AI and guardrails">
                 <p className="max-w-2xl text-ink-soft">
-                  {assistantName} answers questions about the organisation’s records and prepares changes. It is off until an owner switches it
+                  {assistantName} answers questions about the organisation’s records and prepares changes. It is off until an admin switches it
                   on.
                 </p>
                 <ul className="mt-4 flex max-w-2xl flex-col gap-3">

@@ -4,6 +4,8 @@ Anything not listed is denied. Tokens: "any" (everyone, anonymous included), "au
 in shared/product.json), "anonymous" (signed-out visitors only), "internal" (cron calls with the secret
 header), "platform" (the operator's own account). An entry can name a `feature`: while that feature is off
 in shared/product.json, nobody is allowed.
+
+`actions` say what a role may do and `scopes` how much it sees while doing it (all teams, or its own).
 """
 
 import json
@@ -40,7 +42,7 @@ def expand(tokens: list[str], roles: tuple[str, ...]) -> frozenset[str]:
 def validate(data: dict, roles: tuple[str, ...], features: set[str]) -> dict:
     if data.get("default") != "deny":
         raise ImproperlyConfigured("Policy default must be 'deny'.")
-    out: dict[str, dict] = {"actions": {}, "routes": {}}
+    out: dict[str, dict] = {"actions": {}, "routes": {}, "scopes": {}}
     for section in out:
         for name, spec in data.get(section, {}).items():
             if not spec.get("roles"):
@@ -69,3 +71,9 @@ def can(user, action: str) -> bool:
     """Whether this signed-in person, in their current organisation, may do `action`."""
     role = getattr(user, "role", "")
     return bool(role) and role in allowed_principals(action)
+
+
+def in_scope(user, scope: str) -> bool:
+    """Whether this person's role has a wider view named under `scopes` in the policy. Unknown: no."""
+    entry = load_policy()["scopes"].get(scope)
+    return bool(entry) and bool(getattr(user, "role", "")) and user.role in entry["allowed"]

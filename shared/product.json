@@ -2,43 +2,43 @@
   "_note": "The one configuration file of this product: name, colours, roles, navigation and features. The backend, the frontend and the emails all read it. See README.md, section \"The product file\".",
   "name": "ConnectDesk",
   "slug": "connectdesk",
-  "tagline": "ConnectDesk, ready to build.",
-  "description": "ConnectDesk: describe your product here in one sentence (shared/product.json).",
+  "tagline": "Every customer conversation, in one desk.",
+  "description": "ConnectDesk is a customer support and sales calling platform for small and mid-size businesses: a shared inbox for email, web chat, forms and calls, tickets with response targets, and one history for every customer.",
   "currency": "INR",
   "highlights": [
     {
-      "title": "Every team has its own space",
-      "text": "Each organisation sees only its own records. Another organisation's record does not exist as far as the app is concerned."
+      "title": "One inbox for every channel",
+      "text": "Email, web chat, contact forms and calls arrive in the same list. Filter it, assign it, and answer from one page."
     },
     {
-      "title": "Roles that mean something",
-      "text": "One permission file decides who may do what. Anything it does not mention is refused."
+      "title": "Tickets that keep their promises",
+      "text": "Response and resolution targets run in your business hours, pause while you wait for the customer, and warn people before time runs out."
     },
     {
-      "title": "An assistant that asks first",
-      "text": "It reads what you may read, prepares changes as cards and waits for you to confirm."
+      "title": "One history per customer",
+      "text": "Each contact shows every conversation, ticket, call and note in order, so nobody has to ask the customer to repeat it."
     }
   ],
   "roles": [
-    {
-      "key": "owner",
-      "label": "Owner",
-      "description": "Everything, including other owners"
-    },
     {
       "key": "admin",
       "label": "Admin",
       "description": "People, settings, logs and all records"
     },
     {
-      "key": "manager",
-      "label": "Manager",
-      "description": "All records, and the people list"
+      "key": "supervisor",
+      "label": "Supervisor",
+      "description": "Every team's tickets, assignments and merging"
     },
     {
-      "key": "member",
-      "label": "Member",
-      "description": "Their own records, and reading everyone's"
+      "key": "agent",
+      "label": "Support agent",
+      "description": "Conversations and tickets of their own teams"
+    },
+    {
+      "key": "sales_rep",
+      "label": "Sales rep",
+      "description": "Sales conversations, contacts and calls"
     },
     {
       "key": "viewer",
@@ -46,7 +46,7 @@
       "description": "Reading only"
     }
   ],
-  "defaultInviteRole": "member",
+  "defaultInviteRole": "agent",
   "home": "/dashboard",
   "nav": [
     {
@@ -55,14 +55,29 @@
       "icon": "home"
     },
     {
-      "to": "/notes",
-      "label": "Notes",
-      "icon": "document"
+      "to": "/inbox",
+      "label": "Inbox",
+      "icon": "chat"
+    },
+    {
+      "to": "/tickets",
+      "label": "Tickets",
+      "icon": "clipboard"
+    },
+    {
+      "to": "/contacts",
+      "label": "Contacts",
+      "icon": "users"
     },
     {
       "to": "/members",
       "label": "People",
-      "icon": "users"
+      "icon": "user"
+    },
+    {
+      "to": "/settings/desk",
+      "label": "Desk settings",
+      "icon": "layers"
     },
     {
       "to": "/settings/organisation",
@@ -97,7 +112,7 @@
   ],
   "features": {
     "registration": true,
-    "notes": true,
+    "notes": false,
     "assistant": true,
     "recruitersPage": true,
     "contactForm": true

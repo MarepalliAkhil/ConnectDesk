@@ -24,6 +24,7 @@ class Template:
 CATEGORIES = {
     "updates": "Updates about your work",
     "team": "People and roles in your organisation",
+    "tickets": "Tickets assigned to you and their deadlines",
 }
 
 TEMPLATES: dict[str, Template] = {
@@ -38,6 +39,16 @@ TEMPLATES: dict[str, Template] = {
     "contact_message": Template("account", "Open the app"),
     # Organisation
     "role_changed": Template("team", "Open the app"),
+    # Tickets
+    "ticket_assigned": Template("tickets", "Open the ticket"),
+    "sla_warning": Template("tickets", "Open the ticket"),
+    "sla_breached": Template("tickets", "Open the ticket"),
+    "customer_replied": Template("tickets", "Read the message"),
+    "chat_waiting": Template("tickets", "Open the chat"),
+    # To customers, who have no account and no preferences
+    "customer_reply": Template("customer", "Open the link"),
+    "ticket_received": Template("customer", "Open the link"),
+    "csat_survey": Template("customer", "Rate our help"),
     # Example module (docs/ADDING_A_MODULE.md)
     "note_shared": Template("updates", "Read the note"),
 }
@@ -84,6 +95,8 @@ def render(*, kind: str, subject: str, body: str) -> tuple[str, str]:
             f"You are getting this account email from {product['name']}. "
             "If you did not expect it, you can ignore it."
         )
+    elif tpl.category == "customer":
+        footer = f"You are getting this email because you wrote to a business that uses {product['name']}."
     plain = text_body + (f"\n\n{tpl.button}: {link}" if link else "") + f"\n\n--\n{footer}\n"
     button = (
         f'<p style="margin:22px 0"><a href="{html.escape(link, quote=True)}" '

@@ -1,26 +1,33 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
+import { AvailabilityToggle } from '@/components/AvailabilityToggle';
 import { ChartCard } from '@/components/ChartCard';
 import { DemoDataBox } from '@/components/DemoDataBox';
-import { EmptyState, ErrorNote, PageHeader, PageLoader, StatTile } from '@/components/ui';
+import { DeskHome } from '@/components/DeskHome';
+import { ErrorNote, PageHeader, StatTile } from '@/components/ui';
 import { api } from '@/lib/api';
 import { firstName } from '@/lib/format';
-import { useDocumentTitle } from '@/lib/hooks';
+import { useDocumentTitle, useMediaQuery } from '@/lib/hooks';
 import type { ChartData, Tile } from '@/lib/types';
 
-/** Tiles and charts of every module that has a backend/<module>/dashboard.py; nothing to add here. */
+/** The desk (DeskHome), then the tiles and charts of every module that has a backend/<module>/dashboard.py. */
 export function DashboardPage() {
   useDocumentTitle('Dashboard');
   const { user } = useAuth();
+  // On wider screens it is in the top bar.
+  const isPhone = !useMediaQuery('(min-width: 768px)');
   const data = useQuery({ queryKey: ['dashboard'], queryFn: () => api<{ tiles: Tile[]; charts: ChartData[] }>('/dashboard') });
   return (
     <>
-      <PageHeader title={`Hello, ${firstName(user!.full_name)}`} intro={`${user!.org.name}, today.`} />
+      <PageHeader
+        title={`Hello, ${firstName(user!.full_name)}`}
+        intro={`${user!.org.name}, today.`}
+        actions={isPhone && <AvailabilityToggle />}
+      />
       {user!.is_platform_admin && <DemoDataBox />}
-      {data.isPending && <PageLoader />}
+      <DeskHome />
       {data.isError && <ErrorNote onRetry={() => void data.refetch()}>We could not load the dashboard.</ErrorNote>}
-      {data.data && data.data.tiles.length + data.data.charts.length === 0 && <EmptyState title="Nothing here yet" />}
       {data.data && (
         <div className="flex flex-col gap-6">
           <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">

@@ -80,9 +80,25 @@ describe('vercel.json', () => {
     const paths = [
       ...APP_PAGES.map((p) => p.path),
       ...['/login', '/register', '/forgot-password', '/reset-password', '/invite', '/for-recruiters', '/terms', '/privacy'],
+      ...['/contact', '/widget', '/survey'],
     ];
     for (const path of paths) expect(servesApp(config, path), path).toBe(true);
     expect(servesApp(config, '/nope')).toBe(false);
+  });
+
+  it('lets other websites frame the chat widget and nothing else', () => {
+    // The two entries are told apart by a pattern, so check it against real paths.
+    const [everything, widget] = config.headers!;
+    const value = (entry: typeof widget, key: string) => entry.headers.find((h) => h.key === key)?.value;
+    const matches = (path: string) => new RegExp(`^${everything.source}$`).test(path);
+    expect(['/', '/login', '/dashboard', '/widget/x', '/widgets'].every(matches)).toBe(true);
+    expect(matches('/widget')).toBe(false);
+    expect(value(everything, 'Content-Security-Policy')).toContain("frame-ancestors 'none'");
+    expect(value(everything, 'X-Frame-Options')).toBe('DENY');
+    expect(widget.source).toBe('/widget');
+    expect(value(widget, 'Content-Security-Policy')).toContain('frame-ancestors *');
+    expect(value(widget, 'Content-Security-Policy')).toContain("script-src 'self'");
+    expect(value(widget, 'X-Frame-Options')).toBeUndefined();
   });
 
   it('either names a real Render service or is refused at build time', () => {

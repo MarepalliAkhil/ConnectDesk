@@ -1,6 +1,10 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeAll, vi } from 'vitest';
 import { cleanup, configure } from '@testing-library/react';
+import product from '@shared/product.json';
+
+// ConnectDesk ships with the starter's example module off; the starter's own tests use it as their example page.
+product.features.notes = true;
 
 // Whole-app renders load many modules on first use; on a busy or slow machine "find…" queries need more than
 // the default 1 s.

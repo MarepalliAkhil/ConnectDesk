@@ -35,7 +35,7 @@ def test_cron_needs_the_secret(users, django_assert_max_num_queries):
     for path in ("tick", "nightly"):
         url = f"/api/internal/{path}"
         assert APIClient().post(url).status_code == 403
-        assert client_as(users["owner"]).post(url, HTTP_X_TICK_SECRET="wrong").status_code == 403
+        assert client_as(users["admin"]).post(url, HTTP_X_TICK_SECRET="wrong").status_code == 403
         assert APIClient().post(url, **TICK).status_code == 200
     with django_assert_max_num_queries(10):
         APIClient().post("/api/internal/tick", **TICK)
@@ -121,7 +121,7 @@ def test_migrations_match_the_models(db):
     "change",
     [
         {"slug": "Has Spaces"},
-        {"roles": [{"key": "owner", "label": "Owner"}]},
+        {"roles": [{"key": "admin", "label": "Admin"}]},
         {"roles": [{"key": "any", "label": "Any"}, {"key": "b1", "label": "B"}]},
         {"defaultInviteRole": "nobody"},
         {"features": {"notes": "yes"}},
@@ -133,8 +133,8 @@ def test_a_broken_product_file_is_refused(change):
 
 
 def test_role_order_is_the_ranking():
-    assert product.at_least("owner", "viewer") and product.at_least("member", "member")
-    assert not product.at_least("viewer", "member") and not product.at_least("", "viewer")
+    assert product.at_least("admin", "viewer") and product.at_least("agent", "agent")
+    assert not product.at_least("viewer", "agent") and not product.at_least("", "viewer")
 
 
 # ---------------------------------------------------------------- contact form
@@ -188,14 +188,14 @@ def test_bootstrap_creates_the_operator_with_a_hidden_password(db, terminal, cap
     terminal(passwords=["password", "password", PASSWORD, "typo", PASSWORD, PASSWORD])
     call_command("bootstrap_admin", email="Me@Mailbox.in", name="Me", org="My Company")
     user = User.objects.get(email="me@mailbox.in")
-    assert user.is_platform_admin and user.role == "owner" and user.org.name == "My Company"
+    assert user.is_platform_admin and user.role == "admin" and user.org.name == "My Company"
     sign_in(user)
     assert PASSWORD not in capsys.readouterr().out
     assert PASSWORD not in str(AuditLog.objects.filter(action="admin.bootstrap").values().get())
 
 
 def test_bootstrap_upgrades_an_existing_account_only_after_a_yes(users, terminal):
-    member = users["member"]
+    member = users["agent"]
     terminal(answers=["n"])
     call_command("bootstrap_admin", email=member.email)
     member.refresh_from_db()
@@ -204,7 +204,7 @@ def test_bootstrap_upgrades_an_existing_account_only_after_a_yes(users, terminal
     terminal(answers=["y", "n"])
     call_command("bootstrap_admin", email=member.email)
     member.refresh_from_db()
-    assert member.is_platform_admin and member.role == "member"  # the operator, not a new owner
+    assert member.is_platform_admin and member.role == "agent"  # the operator, not a new admin
     assert browser.post("/api/auth/refresh").status_code == 401
 
 

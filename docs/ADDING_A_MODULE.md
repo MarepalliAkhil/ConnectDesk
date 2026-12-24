@@ -1,23 +1,23 @@
 # Adding a module
 
-A module is one business area: contacts, tickets, invoices. Copy the shape of `notes`, which has every part. This guide adds a module called `contacts`.
+A module is one business area: suppliers, tickets, invoices. Copy the shape of `notes`, which has every part. This guide adds a module called `suppliers`.
 
 ## 1. The app
 
 ```
 cd backend
-python manage.py startapp contacts
+python manage.py startapp suppliers
 ```
 
-Delete the `admin.py`, `tests.py` and `views.py` it makes. Add `"contacts"` to `INSTALLED_APPS` in `config/settings.py`, next to `"notes"`.
+Delete the `admin.py`, `tests.py` and `views.py` it makes. Add `"suppliers"` to `INSTALLED_APPS` in `config/settings.py`, next to `"notes"`.
 
-**`contacts/models.py`** Start from `OrgModel`:
+**`suppliers/models.py`** Start from `OrgModel`:
 
 ```python
 from django.db import models
 from orgs.scoping import OrgModel
 
-class Contact(OrgModel):
+class Supplier(OrgModel):
     name = models.CharField(max_length=160)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -25,24 +25,24 @@ class Contact(OrgModel):
         ordering = ["name"]
 ```
 
-`OrgModel` adds the organisation. `Contact.objects.for_org(user.org)` is the only normal way to query: `Contact.objects.all()` raises `UnscopedQuery`. `Contact.everything` skips the check and belongs only in clean-up jobs.
+`OrgModel` adds the organisation. `Supplier.objects.for_org(user.org)` is the only normal way to query: `Supplier.objects.all()` raises `UnscopedQuery`. `Supplier.everything` skips the check and belongs only in clean-up jobs.
 
 Personal data such as a phone number goes in an encrypted field with a blind index for exact search. See `accounts/models.py` (`Profile.phone`).
 
-**`contacts/services.py`** Put the rules here: who may change which record, what is audited, who is told. The API, the assistant and the demo data all call these functions, so a rule holds everywhere.
+**`suppliers/services.py`** Put the rules here: who may change which record, what is audited, who is told. The API, the assistant and the demo data all call these functions, so a rule holds everywhere.
 
-**`contacts/views.py`** Use `PolicyAPIView` and name the policy action for each method. Copy `get_note()`: a record of another organisation must answer 404.
+**`suppliers/views.py`** Use `PolicyAPIView` and name the policy action for each method. Copy `get_note()`: a record of another organisation must answer 404.
 
-**`contacts/urls.py`**, and one line in `config/urls.py`:
+**`suppliers/urls.py`**, and one line in `config/urls.py`:
 
 ```python
-path("api/", include("contacts.urls")),
+path("api/", include("suppliers.urls")),
 ```
 
 Then:
 
 ```
-python manage.py makemigrations contacts
+python manage.py makemigrations suppliers
 python manage.py migrate
 ```
 
@@ -51,15 +51,15 @@ python manage.py migrate
 In `shared/policy.json`, add the page under `routes` and each action under `actions`:
 
 ```json
-"/contacts": { "roles": ["authenticated"] }
+"/suppliers": { "roles": ["authenticated"] }
 ```
 
 ```json
-"contacts.read": { "roles": ["authenticated"], "description": "Read the contacts" },
-"contacts.create": { "roles": ["owner", "admin", "manager", "member"], "description": "Add a contact" }
+"suppliers.read": { "roles": ["authenticated"], "description": "Read the suppliers" },
+"suppliers.create": { "roles": ["admin", "supervisor", "agent", "sales_rep"], "description": "Add a supplier" }
 ```
 
-Whatever the file does not mention is refused. Add `"feature": "contacts"` to each line, and `"contacts": true` under `features` in `shared/product.json`, if you want an on/off switch.
+Whatever the file does not mention is refused. `scopes` in the same file say how much a role sees (`in_scope(user, ...)` in `core/policy.py`); `teams.services.only_visible` uses one. Add `"feature": "suppliers"` to each line, and `"suppliers": true` under `features` in `shared/product.json`, if you want an on/off switch.
 
 ## 3. Optional parts
 
@@ -77,26 +77,26 @@ For notifications, call `notify(...)` from `notifications/services.py` in your s
 ## 4. The page
 
 1. `frontend/src/lib/types.ts`: the type of a record.
-2. `frontend/src/pages/app/ContactsPage.tsx`: copy `NotesPage.tsx`.
+2. `frontend/src/pages/app/SuppliersPage.tsx`: copy `NotesPage.tsx`.
 3. `frontend/src/App.tsx`: a `lazyPage(...)` line, and a line in `APP_PAGES`.
 4. `shared/product.json`: a line under `nav`. The icon names are in `src/lib/product.ts`.
-5. `frontend/vercel.json`: add `contacts` to both `:section(...)` lists, or the page answers 404 online. A test checks this.
+5. `frontend/vercel.json`: add `suppliers` to both `:section(...)` lists, or the page answers 404 online. A test checks this.
 
-Use `can(user.role, 'contacts.create')` to decide whether to show a button. The server decides again.
+Use `can(user.role, 'suppliers.create')` to decide whether to show a button. The server decides again.
 
 ## 5. Tests
 
 In `backend/tests/test_policy.py`, add every endpoint to `ENDPOINTS`:
 
 ```python
-E("contacts.read", "get", "/api/contacts"),
-E("contacts.create", "post", "/api/contacts"),
-E("contacts.read", "get", "/api/contacts/{contact}"),
+E("suppliers.read", "get", "/api/suppliers"),
+E("suppliers.create", "post", "/api/suppliers"),
+E("suppliers.read", "get", "/api/suppliers/{supplier}"),
 ```
 
-`{contact}` is a record's id: create one in the `world` fixture in the same file. Those lines give you a test for every role, allowed and refused, and for the 404 another organisation gets. A test fails while an action has no endpoint listed.
+`{supplier}` is a record's id: create one in the `world` fixture in the same file. Those lines give you a test for every role, allowed and refused, and for the 404 another organisation gets. A test fails while an action has no endpoint listed.
 
-Write the module's own rules in `backend/tests/test_contacts.py`, as in `test_notes.py`. In `frontend/src/test/app.tsx`, add the answer to `GET /contacts`; the page is then opened and checked for accessibility with the others.
+Write the module's own rules in `backend/tests/test_suppliers.py`, as in `test_notes.py`. In `frontend/src/test/desk.ts`, add the answer to `GET /suppliers`; the page is then opened and checked for accessibility with the others.
 
 ```
 pytest

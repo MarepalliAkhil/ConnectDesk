@@ -94,15 +94,22 @@ class _Rollback(Exception):
     pass
 
 
+def feature_on(name: str | None) -> bool:
+    from core import product
+
+    return name is None or product.feature_on(name)
+
+
 def run_all(accounts: dict) -> dict:
-    """{set: [result]} for every case whose role has an account; the rest are listed as skipped."""
+    """{set: [result]} for every case whose role has an account and whose module is on; the rest are
+    listed as skipped."""
     report = {"sets": {name: [] for name in SETS}, "skipped": []}
     try:
         with transaction.atomic():
             testing.switch_on(*accounts.values())
             for name in SETS:
                 for case in load(name):
-                    if case["as"] in accounts:
+                    if case["as"] in accounts and feature_on(case.get("feature")):
                         report["sets"][name].append(run_case(case, accounts[case["as"]]))
                     else:
                         report["skipped"].append(case["id"])
@@ -140,7 +147,7 @@ def markdown(report: dict, *, provider: str, when: str) -> str:
         f"Estimated cost of the run: {sum(r['cost'] for r in rows):.4f}.",
     ]
     if report["skipped"]:
-        lines += ["", f"Skipped (no such role here): {', '.join(report['skipped'])}."]
+        lines += ["", f"Skipped (no such role, or its module is off): {', '.join(report['skipped'])}."]
     if provider == "fake":
         lines += [
             "",

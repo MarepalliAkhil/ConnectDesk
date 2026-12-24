@@ -81,7 +81,7 @@ class RobotsView(PolicyAPIView):
     def get(self, request):
         from .policy import ANONYMOUS, load_policy
 
-        private = {"/api/", "/reset-password", "/invite"}
+        private = {"/api/", "/reset-password", "/invite", "/survey", "/widget"}
         for route, entry in load_policy()["routes"].items():
             if ANONYMOUS not in entry["allowed"]:
                 private.add("/" + route.strip("/").split("/")[0])

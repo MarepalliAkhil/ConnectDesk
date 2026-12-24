@@ -15,15 +15,26 @@ const h1 = () => screen.findByRole('heading', { level: 1 });
 beforeEach(() => width(1280));
 
 describe('pages', () => {
-  it.each(['/', '/login', '/register', '/forgot-password', '/reset-password', '/invite', '/for-recruiters', '/terms', '/privacy', '/nope'])(
-    'public page %s has one h1 and no accessibility faults',
-    async (path) => {
-      openApp(path, null);
-      await h1();
-      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-      await expectAccessible();
-    },
-  );
+  it.each([
+    '/',
+    '/login',
+    '/register',
+    '/forgot-password',
+    '/reset-password',
+    '/invite',
+    '/for-recruiters',
+    '/terms',
+    '/privacy',
+    '/contact',
+    '/widget',
+    '/survey?token=t',
+    '/nope',
+  ])('public page %s has one h1 and no accessibility faults', async (path) => {
+    openApp(path, null);
+    await h1();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    await expectAccessible();
+  });
 
   it.each(APP_PAGES.map((p) => p.path))('%s works for the top role and has no accessibility faults', async (path) => {
     openApp(path, user(top));

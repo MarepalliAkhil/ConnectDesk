@@ -104,7 +104,7 @@ export function PhoneMenuLinks({ onNavigate, site = true }: { onNavigate: () => 
               .filter((item) => !site || item.to !== user.dashboard)
               .map((item) => (
                 <li key={item.to}>
-                  <NavLink to={item.to} end onClick={onNavigate} className={row}>
+                  <NavLink to={item.to} onClick={onNavigate} className={row}>
                     <Icon name={item.icon} className="h-5 w-5 shrink-0" /> {item.label}
                   </NavLink>
                 </li>

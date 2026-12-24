@@ -22,6 +22,10 @@ MAY_CROSS = {
     "orgs/scoping.py": "defines it",
     "ai/control.py": "the operator's budget covers every organisation",
     "ai/scheduled.py": "nightly clean-up",
+    "tickets/scheduled.py": "the cron job watches every organisation's deadlines",
+    "inbox/public.py": "a public page finds its business by the key in its address",
+    "inbox/services.py": "a chat visitor is known only by the secret of their chat",
+    "tickets/services.py": "a survey link is known only by its secret",
 }
 # Models with an optional organisation: the row can be about an account or the system instead.
 OPTIONAL = {"AuditLog", "Notification", "EmailOutbox"}
@@ -72,11 +76,11 @@ def test_only_the_listed_files_look_across_organisations():
 
 
 def test_lists_show_only_the_current_organisation(users, stranger):
-    for user in (users["owner"], stranger):
+    for user in (users["admin"], stranger):
         Note.objects.for_org(user.org).create(title=f"Of {user.org.name}", author=user)
         notify(user, kind="note_shared", title=f"In {user.org.name}")
         audit(None, "test.event", actor=user, where=user.org.name)
-    for user, other in ((users["owner"], stranger), (stranger, users["owner"])):
+    for user, other in ((users["admin"], stranger), (stranger, users["admin"])):
         client = client_as(user)
         for path in ("notes", "notifications", "audit", "outbox", "members", "invites", "dashboard"):
             text = client.get(f"/api/{path}").content.decode()
@@ -85,7 +89,7 @@ def test_lists_show_only_the_current_organisation(users, stranger):
 
 
 def test_one_person_in_two_organisations(users, stranger):
-    person = users["member"]
+    person = users["agent"]
     first = person.org
     join(stranger.org, person, "viewer")
     client = client_as(person)
@@ -93,29 +97,29 @@ def test_one_person_in_two_organisations(users, stranger):
     assert len(client.get("/api/org").data["results"]) == 2
     assert client.post("/api/notes", {"title": "x"}).status_code == 403
     assert client.post("/api/org/switch", {"org": str(first.pk)}, format="json").status_code == 200
-    assert client.get("/api/auth/me").data["user"]["role"] == "member"
+    assert client.get("/api/auth/me").data["user"]["role"] == "agent"
     assert client.post("/api/notes", {"title": "x"}).status_code == 201
 
 
 def test_switching_to_someone_elses_organisation_is_refused(users, stranger):
-    client = client_as(users["owner"])
+    client = client_as(users["admin"])
     assert client.post("/api/org/switch", {"org": str(stranger.org.pk)}, format="json").status_code == 400
     assert client.post("/api/org/switch", {}, format="json").status_code == 400
 
 
 def test_a_page_left_open_on_another_organisation_cannot_write_into_this_one(users, stranger):
-    client = client_as(users["owner"])
+    client = client_as(users["admin"])
     stale = client.post("/api/notes", {"title": "x"}, HTTP_X_ORG=str(stranger.org.pk))
     assert stale.status_code == 409
-    assert client.post("/api/notes", {"title": "x"}, HTTP_X_ORG=str(users["owner"].org.pk)).status_code == 201
+    assert client.post("/api/notes", {"title": "x"}, HTTP_X_ORG=str(users["admin"].org.pk)).status_code == 201
     assert Note.everything.count() == 1
 
 
 def test_notifications_and_emails_about_the_account_belong_to_no_organisation(users, stranger):
-    person = users["member"]
+    person = users["agent"]
     notify(person, kind="note_shared", title="In the first")
-    join(stranger.org, person, "member")
+    join(stranger.org, person, "agent")
     notify(person, org=None, kind="password_changed", title="About you")
     assert [n.title for n in visible_notifications(person)] == ["About you"]
     queue_email(to_email="a@test.example", kind="password_reset", subject="Secret", body="x")
-    assert "Secret" not in client_as(users["owner"]).get("/api/outbox").content.decode()
+    assert "Secret" not in client_as(users["admin"]).get("/api/outbox").content.decode()

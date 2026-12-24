@@ -12,9 +12,9 @@ from .conftest import client_as
 
 
 def test_bell_counts_and_marks_read(users):
-    client = client_as(users["member"])
+    client = client_as(users["agent"])
     for title in ("One", "Two"):
-        notify(users["member"], kind="note_shared", title=title, link="/notes")
+        notify(users["agent"], kind="note_shared", title=title, link="/notes")
     data = client.get("/api/notifications").data
     assert data["unread_count"] == 2 and data["results"][0]["title"] == "Two"
     assert client.post(f"/api/notifications/{data['results'][0]['id']}/read").data["read"] is True
@@ -23,8 +23,8 @@ def test_bell_counts_and_marks_read(users):
 
 
 def test_someone_elses_notification_cannot_be_touched(users):
-    note = notify(users["member"], kind="note_shared", title="Mine")
-    assert client_as(users["owner"]).post(f"/api/notifications/{note.pk}/read").status_code == 404
+    note = notify(users["agent"], kind="note_shared", title="Mine")
+    assert client_as(users["admin"]).post(f"/api/notifications/{note.pk}/read").status_code == 404
 
 
 def test_test_notification_is_limited(users):
@@ -35,7 +35,7 @@ def test_test_notification_is_limited(users):
 
 
 def test_socket_tickets_work_once(users):
-    ticket = issue_ws_ticket(users["member"])
+    ticket = issue_ws_ticket(users["agent"])
     assert len(redeem_ws_ticket(ticket)) == 2
     assert redeem_ws_ticket(ticket) == [] and redeem_ws_ticket("made-up") == []
 
@@ -56,8 +56,8 @@ def test_live_toast_reaches_only_the_right_person(users):
         return socket
 
     async def scenario():
-        mine, other = await connect(users["member"]), await connect(users["owner"])
-        await sync_to_async(notify)(users["member"], kind="note_shared", title="Hello", link="/notes")
+        mine, other = await connect(users["agent"]), await connect(users["admin"])
+        await sync_to_async(notify)(users["agent"], kind="note_shared", title="Hello", link="/notes")
         message = await mine.receive_json_from()
         assert message["title"] == "Hello" and message["held"] is False
         assert await other.receive_nothing()
@@ -65,7 +65,7 @@ def test_live_toast_reaches_only_the_right_person(users):
             application, "/ws/notifications", headers=[(b"origin", b"https://app.test")]
         )
         assert (await no_ticket.connect())[0] is False
-        ticket = await sync_to_async(issue_ws_ticket)(users["member"])
+        ticket = await sync_to_async(issue_ws_ticket)(users["agent"])
         elsewhere = WebsocketCommunicator(
             application, f"/ws/notifications?ticket={ticket}", headers=[(b"origin", b"https://evil.test")]
         )
@@ -104,9 +104,9 @@ def always_quiet(settings, users):
         "digest_time": "00:00",
         "time_zone": "UTC",
     }
-    response = client_as(users["member"]).put("/api/profile/notifications", {"quiet": body}, format="json")
+    response = client_as(users["agent"]).put("/api/profile/notifications", {"quiet": body}, format="json")
     assert response.status_code == 200
-    return users["member"]
+    return users["agent"]
 
 
 def test_quiet_hours_hold_updates_but_never_account_messages(always_quiet):
@@ -132,5 +132,5 @@ def test_one_morning_summary_counts_what_was_held(always_quiet):
 
 @pytest.mark.parametrize("bad", [{"quiet_start": "9pm"}, {"time_zone": "Mars/B"}, {"quiet_enabled": "yes"}])
 def test_bad_settings_are_refused(users, bad):
-    response = client_as(users["member"]).put("/api/profile/notifications", {"quiet": bad}, format="json")
+    response = client_as(users["agent"]).put("/api/profile/notifications", {"quiet": bad}, format="json")
     assert response.status_code == 400

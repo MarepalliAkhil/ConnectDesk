@@ -1,6 +1,6 @@
 # The assistant
 
-It is off until an owner or admin switches it on under **Assistant**, and each person accepts a notice before the first question. When it is off, over a limit or failing, it still answers with links to the right pages, without a model.
+It is off until an admin switches it on under **Assistant**, and each person accepts a notice before the first question. When it is off, over a limit or failing, it still answers with links to the right pages, without a model.
 
 ## Providers
 

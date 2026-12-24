@@ -1,6 +1,6 @@
 """Demo mode: who the demo accounts are and what they may not do. Off by default (DEMO_MODE=false).
 
-There is one demo account per role in shared/product.json, all in one demo organisation. Visitors share
+There are two fictional businesses, each with one demo account per role in shared/product.json. Visitors share
 them, so they cannot change passwords, people, invites or settings; everything resets nightly."""
 
 from django.conf import settings
@@ -12,8 +12,14 @@ DEMO_DOMAIN = "demo.example"  # .example is reserved (RFC 2606): no real mailbox
 DEMO_UPLOAD_MAX_BYTES = 1024 * 1024
 
 
-def demo_email(role: str) -> str:
-    return f"{role}@{DEMO_DOMAIN}"
+# key: name. The first one is where the plain demo buttons lead.
+BUSINESSES = {"bluekite": "Bluekite Broadband", "marigold": "Marigold Kitchenware"}
+MAIN = next(iter(BUSINESSES))
+
+
+def demo_email(role: str, business: str = MAIN) -> str:
+    """agent@demo.example, and agent.marigold@demo.example in the second business."""
+    return f"{role}@{DEMO_DOMAIN}" if business == MAIN else f"{role}.{business}@{DEMO_DOMAIN}"
 
 
 def is_demo_email(email: str) -> bool:
@@ -40,14 +46,14 @@ def demo_login_enabled() -> bool:
     return settings.DEMO_MODE and settings.DEMO_LOGIN_ENABLED
 
 
-def demo_account_for(role: str):
-    """The seeded account for a role, or None. The role picks one of the fixed demo addresses; nothing the
-    caller sends is ever used as an email, so a real account cannot be reached."""
+def demo_account_for(role: str, business: str = MAIN):
+    """The seeded account for a role, or None. Role and business pick one of the fixed demo addresses;
+    nothing the caller sends is ever used as an email, so a real account cannot be reached."""
     from accounts.models import User
 
-    if role not in role_keys():
+    if role not in role_keys() or business not in BUSINESSES:
         return None
-    user = User.objects.filter(email=demo_email(role), is_active=True).first()
+    user = User.objects.filter(email=demo_email(role, business), is_active=True).first()
     if user is None or user.role != role or not user.org.is_demo:
         return None
     return user
@@ -65,4 +71,5 @@ def demo_config() -> dict:
         }
         for r in get_product()["roles"]
     ]
-    return {"demo_login": True, "accounts": accounts}
+    businesses = [{"key": key, "name": name} for key, name in BUSINESSES.items()]
+    return {"demo_login": True, "accounts": accounts, "businesses": businesses}

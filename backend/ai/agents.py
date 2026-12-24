@@ -27,7 +27,7 @@ AGENTS: dict[str, Agent] = {
     "admin": Agent(
         "report on the assistant's own usage and cost for administrators",
         r"\b(usage|spend\w*|cost|budget|ai calls?)\b",
-        roles=("owner", "admin"),
+        roles=("admin",),
     ),
 }
 

@@ -1,6 +1,7 @@
 """Shared fixtures. `users` has one person per role in shared/product.json, all in organisation `org`;
 `stranger` owns another organisation, and must never see or change anything in the first one."""
 
+import copy
 import itertools
 import socket
 
@@ -9,6 +10,7 @@ from django.core.cache import cache
 from rest_framework.test import APIClient, APIRequestFactory
 
 from accounts.models import User
+from core import product
 from core.product import role_keys
 from orgs.models import Organisation
 from orgs.services import create_organisation, join
@@ -37,6 +39,15 @@ def _clean_slate(monkeypatch):
     http.ATTEMPTS.clear()
     yield
     cache.clear()
+
+
+@pytest.fixture(autouse=True)
+def _notes_switched_on(monkeypatch):
+    """ConnectDesk switches the starter's example module off (shared/product.json). The starter's own tests
+    use it as their example record, so it is on for them; test_policy.py checks the product as shipped."""
+    config = copy.deepcopy(product.get_product())
+    config["features"]["notes"] = True
+    monkeypatch.setattr(product, "get_product", lambda: config)
 
 
 @pytest.fixture

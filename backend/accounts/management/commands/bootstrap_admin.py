@@ -1,4 +1,4 @@
-"""Create your own account: the owner of an organisation and the operator of this deployment.
+"""Create your own account: the admin of an organisation and the operator of this deployment.
 
     python manage.py bootstrap_admin --email you@gmail.com [--name "Your Name"] [--org "Your Company"]
 
@@ -30,7 +30,7 @@ ATTEMPTS = 3
 
 
 class Command(BaseCommand):
-    help = "Create your own account (owner and operator), or make an existing account the operator."
+    help = "Create your own account (admin and operator), or make an existing account the operator."
 
     # Read through these so tests can stand in for the terminal.
     getpass = staticmethod(getpass.getpass)

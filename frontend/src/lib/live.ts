@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { api } from './api';
 import { pushToast } from './toasts';
 
@@ -20,8 +20,15 @@ export interface LiveEvent {
  * when sockets are unavailable.
  */
 export function useLiveEvents(onEvent: (event: LiveEvent) => void, enabled = true): void {
+  useSocket(() => api<{ ticket: string }>('/realtime/ticket', { method: 'POST' }), onEvent, enabled);
+}
+
+/** The socket itself, for whoever can get a ticket: people signed in, and a visitor in the chat widget. */
+export function useSocket<T>(getTicket: () => Promise<{ ticket: string }>, onEvent: (event: T) => void, enabled = true): void {
   const handler = useRef(onEvent);
   handler.current = onEvent;
+  const ticketFor = useRef(getTicket);
+  ticketFor.current = getTicket;
   useEffect(() => {
     if (!enabled || typeof WebSocket === 'undefined') return;
     let socket: WebSocket | null = null;
@@ -29,7 +36,7 @@ export function useLiveEvents(onEvent: (event: LiveEvent) => void, enabled = tru
     let stopped = false;
     const connect = async () => {
       try {
-        const { ticket } = await api<{ ticket: string }>('/realtime/ticket', { method: 'POST' });
+        const { ticket } = await ticketFor.current();
         if (stopped) return;
         const base =
           (import.meta.env.VITE_WS_URL as string | undefined) ||
@@ -38,7 +45,7 @@ export function useLiveEvents(onEvent: (event: LiveEvent) => void, enabled = tru
         socket = new WebSocket(`${base}/ws/notifications?ticket=${encodeURIComponent(ticket)}`);
         socket.onmessage = (message) => {
           try {
-            handler.current(JSON.parse(String(message.data)) as LiveEvent);
+            handler.current(JSON.parse(String(message.data)) as T);
           } catch {
             /* ignore malformed frames */
           }
@@ -59,13 +66,23 @@ export function useLiveEvents(onEvent: (event: LiveEvent) => void, enabled = tru
   }, [enabled]);
 }
 
+const DESK_QUERIES = ['home', 'inbox', 'conversation', 'tickets', 'ticket', 'contact'];
+
+/** After a change to a conversation, a ticket or a call: everything that shows them loads again. */
+export function refreshDesk(client: QueryClient): void {
+  for (const key of DESK_QUERIES) void client.invalidateQueries({ queryKey: [key] });
+}
+
 /** Mounted once in the app shell: turns live events into cache refreshes. */
 export function useLiveInvalidation(enabled: boolean): void {
   const client = useQueryClient();
   useLiveEvents((event) => {
+    refreshDesk(client);
+    if (event.kind === 'desk_changed') return; // lists reload quietly; there is nothing to announce
     void client.invalidateQueries({ queryKey: ['notifications'] });
     void client.invalidateQueries({ queryKey: ['dashboard'] });
-    if (event.id && event.title && !event.held) {
+    // No toast about the page the person is looking at: the message is already in front of them.
+    if (event.id && event.title && !event.held && event.link !== window.location.pathname) {
       pushToast({ id: event.id, title: event.title, body: event.body ?? '', link: event.link ?? '' });
     }
   }, enabled);

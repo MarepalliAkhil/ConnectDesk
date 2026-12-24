@@ -82,11 +82,11 @@ def test_every_role_signs_in_and_it_is_audited(role, users):
 
 def test_sign_in_failures_look_the_same(users):
     client = APIClient()
-    users["member"].is_active = False
-    users["member"].save()
+    users["agent"].is_active = False
+    users["agent"].save()
     answers = [
-        login(client, users["owner"].email, "wrong-password"),
-        login(client, users["member"].email),
+        login(client, users["admin"].email, "wrong-password"),
+        login(client, users["agent"].email),
         login(client, "nobody@test.example"),
     ]
     assert {a.status_code for a in answers} == {401}
@@ -96,14 +96,14 @@ def test_sign_in_failures_look_the_same(users):
 
 
 def test_a_person_with_no_organisation_left_is_signed_out(users):
-    client = sign_in(users["member"])
-    Membership.objects.filter(user=users["member"]).update(is_active=False)
+    client = sign_in(users["agent"])
+    Membership.objects.filter(user=users["agent"]).update(is_active=False)
     assert client.get("/api/auth/me").status_code == 401
-    assert login(APIClient(), users["member"].email).status_code == 403
+    assert login(APIClient(), users["agent"].email).status_code == 403
 
 
 def test_logout_clears_cookies_and_revokes_the_refresh_token(users):
-    client = sign_in(users["member"])
+    client = sign_in(users["agent"])
     old = client.cookies[REFRESH].value
     response = client.post("/api/auth/logout")
     assert response.status_code == 204 and response.cookies[ACCESS].value == ""
@@ -112,7 +112,7 @@ def test_logout_clears_cookies_and_revokes_the_refresh_token(users):
 
 
 def test_refresh_rotates_and_the_old_token_is_refused(users):
-    client = sign_in(users["member"])
+    client = sign_in(users["agent"])
     old = client.cookies[REFRESH].value
     assert client.post("/api/auth/refresh").status_code == 200
     assert client.cookies[REFRESH].value != old
@@ -121,8 +121,8 @@ def test_refresh_rotates_and_the_old_token_is_refused(users):
 
 
 def test_refresh_after_the_account_is_gone(users):
-    client = sign_in(users["member"])
-    users["member"].delete()
+    client = sign_in(users["agent"])
+    users["agent"].delete()
     assert client.post("/api/auth/refresh").status_code == 401
 
 
@@ -134,10 +134,10 @@ def test_a_garbage_cookie_is_anonymous(db):
 
 def test_csrf_is_enforced_on_every_write(users):
     client = APIClient(enforce_csrf_checks=True)
-    assert login(client, users["member"].email).status_code == 403
+    assert login(client, users["agent"].email).status_code == 403
     client.get("/api/auth/csrf")
     token = client.cookies[settings.CSRF_COOKIE_NAME].value
-    assert login(client, users["member"].email, HTTP_X_CSRFTOKEN=token).status_code == 200
+    assert login(client, users["agent"].email, HTTP_X_CSRFTOKEN=token).status_code == 200
     body = {"job_title": "Baker"}
     assert client.patch("/api/profile", body, format="json").status_code == 403
     assert client.patch("/api/profile", body, format="json", HTTP_X_CSRFTOKEN=token).status_code == 200
@@ -145,7 +145,7 @@ def test_csrf_is_enforced_on_every_write(users):
 
 def test_sign_in_is_limited_per_address_and_per_visitor(users):
     client = APIClient()
-    email = users["member"].email
+    email = users["agent"].email
     assert [login(client, email, "wrong").status_code for _ in range(5)] == [401] * 5
     assert login(client, email).status_code == 429  # even the right password waits
     assert [login(client, f"p{i}@test.example", "x").status_code for i in range(5)] == [401] * 4 + [429]
@@ -168,7 +168,7 @@ def confirm(token, password=NEW):
 
 
 def test_password_reset_works_once_and_signs_out_every_device(users):
-    user = users["member"]
+    user = users["agent"]
     other_device = sign_in(user)
     token = ask_for_link(user.email.upper())
     assert PasswordToken.objects.get().token_hash == digest(token)  # the link itself is never stored
@@ -182,22 +182,22 @@ def test_password_reset_works_once_and_signs_out_every_device(users):
 
 
 def test_password_link_expires_and_a_newer_one_replaces_it(users):
-    first = ask_for_link(users["member"].email)
-    second = ask_for_link(users["member"].email)
+    first = ask_for_link(users["agent"].email)
+    second = ask_for_link(users["agent"].email)
     assert confirm(first).data["code"] == "used"
     PasswordToken.objects.update(expires_at=timezone.now() - timedelta(seconds=1))
     assert confirm(second).data["code"] == "expired"
 
 
 def test_password_reset_never_says_whether_an_account_exists(users):
-    known = APIClient().post("/api/auth/password-reset", {"email": users["member"].email})
+    known = APIClient().post("/api/auth/password-reset", {"email": users["agent"].email})
     unknown = APIClient().post("/api/auth/password-reset", {"email": "ghost@test.example"})
     assert known.data == unknown.data and known.status_code == unknown.status_code
     assert EmailOutbox.objects.count() == 1
 
 
 def test_changing_the_password_keeps_this_device_and_signs_out_the_others(users):
-    user = users["member"]
+    user = users["agent"]
     here, there = sign_in(user), sign_in(user)
     wrong = here.post("/api/profile/password", {"current_password": "nope", "new_password": NEW})
     assert wrong.status_code == 400 and "current_password" in wrong.data
@@ -213,7 +213,7 @@ def test_profile_encrypts_the_phone_number_and_can_still_find_it(users):
 
     from core.crypto import blind_index
 
-    client = client_as(users["member"])
+    client = client_as(users["agent"])
     response = client.patch("/api/profile", {"phone": "+91 98765 43210", "job_title": "Baker"})
     assert response.data["phone"] == "+91 98765 43210"
     with connection.cursor() as cursor:

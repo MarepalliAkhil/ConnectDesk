@@ -39,7 +39,7 @@ from .services import revoke_sessions, send_password_changed, send_password_rese
 
 LOCKED_OUT = "Too many failed attempts. Try again in 15 minutes."
 NO_ORGANISATION = (
-    "This account does not belong to an organisation any more. Ask its owner to invite you again."
+    "This account does not belong to an organisation any more. Ask its admin to invite you again."
 )
 
 
@@ -103,7 +103,7 @@ class CsrfView(PolicyAPIView):
 
 
 class RegisterView(PolicyAPIView):
-    """Self-service sign-up: a new account and a new organisation, with the person as its owner."""
+    """Self-service sign-up: a new account and a new organisation, with the person as its admin."""
 
     policy_action = "auth.register"
     throttle_classes = [ScopedRateThrottle]

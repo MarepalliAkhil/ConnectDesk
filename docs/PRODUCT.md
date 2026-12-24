@@ -1,0 +1,67 @@
+# ConnectDesk
+
+Every customer conversation, in one desk. ConnectDesk is a customer support and sales calling platform for small and mid-size businesses. Each business is one organisation and sees only its own data.
+
+Everything in the demo is fictional. Calls are simulated: the app never dials. Incoming email is simulated too.
+
+## Roles
+
+| Role | Sees | May |
+| --- | --- | --- |
+| `admin` | Every team | Everything in the business: people, teams, hours, targets, canned responses, logs |
+| `supervisor` | Every team | Work on any ticket, merge contacts and tickets, read the desk settings |
+| `agent` (Support agent) | Their own teams, and what is assigned to them | Answer, write notes, open, change and merge tickets, log calls, simulate an email |
+| `sales_rep` | The same | The same, except merging tickets and simulating an email |
+| `viewer` | Every team | Nothing: reading only |
+
+`shared/policy.json` decides. `actions` say what a role may do; `scopes` say how much it sees (`desk.all_teams`). To let agents see every team, add `agent` to that scope.
+
+Customers have no account. They use the public pages.
+
+## Modules
+
+| Module | What it holds |
+| --- | --- |
+| `teams` | Teams, their people, who is away, whose turn it is, business hours and holidays |
+| `contacts` | Contacts, companies, duplicates, merging, the history of a customer |
+| `inbox` | Conversations, messages, internal notes, call log, canned responses, the public form and chat |
+| `tickets` | Tickets, the SLA clock (`docs/SLA.md`), surveys, the home page, the desk settings |
+
+The rules are in each module's `services.py`. LaunchPad's example module, `notes`, is switched off in `shared/product.json`. Its code stays because the starter's own tests use it as their example record.
+
+## How things work
+
+**Conversations and tickets.** Email, chat and calls make a conversation; the contact form makes a conversation with a ticket. Any conversation can become a ticket. From then on the ticket decides the status, priority, team and assignee, and the conversation follows.
+
+**Email.** Answers go out through LaunchPad's email outbox. Each subject ends with a reference, `[ref:…]`. An email with that reference, from the same address, continues the conversation; from any other address it starts a new one. LaunchPad has no inbound mail adapter, so "Simulate an email" in the inbox (`POST /api/inbox/receive-email`) stands in for one.
+
+**Chat.** `/widget?desk=<key>` is made for a frame on the business's website; the code to paste is under Desk settings. The visitor's browser keeps a secret that opens only their chat. Answers arrive over the same WebSocket as notifications.
+
+**Unchecked addresses.** Visitors of the form and the chat type their own email address, and nobody verifies it. The app says so beside the conversation. When a chat is merged into another ticket, the visitor's window ends and never shows the other messages.
+
+**Internal notes.** `inbox.services.customer_messages` is the only list a customer can read, and it leaves notes out. Emails contain only the text that was sent.
+
+**Assignment.** Each team assigns by hand or in turn. In turn means: the available person who has waited longest. People marked away are skipped.
+
+**Canned responses.** Placeholders: `{contact.first_name}`, `{contact.name}`, `{ticket.number}`, `{ticket.subject}`, `{agent.first_name}`, `{business.name}`. They are filled in once, as plain text.
+
+**Survey.** Resolving a ticket emails a link for one rating (1 to 5) and a comment. It works once, for seven days. A customer who answered is not asked again for the same ticket.
+
+**Personal data.** A contact's email and phone are encrypted, with a blind index for exact search. The email log keeps the address an email went to in clear text for 30 days, as LaunchPad does.
+
+## Public pages
+
+| Page | For | Limit per visitor address |
+| --- | --- | --- |
+| `/contact?desk=<key>` | Writing to the business | 5 an hour |
+| `/widget?desk=<key>` | Chatting | 10 new chats an hour, 20 messages a minute |
+| `/survey?token=…` | Rating a solved ticket | 30 an hour |
+
+Without `desk`, a page belongs to the first demo business in demo mode, or to the only business there is.
+
+## Not there yet
+
+- The simulated call centre (day 3). Calls are written down by hand.
+- Receiving real email.
+- Saved views are the three fixed ones: My open, Unassigned, Breaching soon.
+- The assistant has no tools for contacts or tickets yet; it points to pages.

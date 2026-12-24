@@ -19,7 +19,8 @@ _CURRENT = object()
 
 # Kinds that go out whatever a person's email preferences and quiet hours say, besides account emails.
 # Add a product's own (for example "appointment_today") here.
-ESSENTIAL_KINDS: frozenset[str] = frozenset()
+# A missed deadline reaches the supervisor even at night: an escalation nobody sees is not one.
+ESSENTIAL_KINDS: frozenset[str] = frozenset({"sla_breached"})
 
 
 def queue_email(
@@ -141,21 +142,27 @@ def group_name(user_id, org_id=None) -> str:
 
 
 def push_realtime(user_id, org_id, payload: dict) -> None:
+    push_group(group_name(user_id, org_id), payload)
+
+
+def push_group(group: str, payload: dict) -> None:
     try:
         from channels.layers import get_channel_layer
 
         layer = get_channel_layer()
         if layer is not None:
-            async_to_sync(layer.group_send)(
-                group_name(user_id, org_id), {"type": "notify", "payload": payload}
-            )
+            async_to_sync(layer.group_send)(group, {"type": "notify", "payload": payload})
     except Exception:  # live updates are best effort; the page also polls
         log.debug("Live push failed", exc_info=True)
 
 
 def issue_ws_ticket(user) -> str:
+    return issue_ticket_for([group_name(user.pk), group_name(user.pk, user.org.pk)])
+
+
+def issue_ticket_for(groups: list[str]) -> str:
+    """A single-use ticket for exactly these groups (a website visitor gets only their own chat's)."""
     ticket = secrets.token_urlsafe(32)
-    groups = [group_name(user.pk), group_name(user.pk, user.org.pk)]
     cache.set(f"ws-ticket:{ticket}", json.dumps(groups), settings.WS_TICKET_TTL_SECONDS)
     return ticket
 

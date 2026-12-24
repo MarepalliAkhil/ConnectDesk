@@ -4,6 +4,8 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from core.product import feature_on
+
 from .models import Note
 
 # (title, body, pinned, days ago, which demo account wrote it)
@@ -24,6 +26,8 @@ NOTES = [
 
 
 def seed(ctx) -> int:
+    if not ctx.is_main or not feature_on("notes"):
+        return 0
     people = list(ctx.users.values())
     notes = Note.objects.for_org(ctx.org)
     for title, body, pinned, days, who in NOTES:

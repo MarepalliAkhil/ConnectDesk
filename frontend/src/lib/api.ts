@@ -228,6 +228,11 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
   return data as T;
 }
 
+/** The most useful sentence of a failed request made outside a form: a field's message, if there is one. */
+export function problemText(error: unknown): string {
+  return (error instanceof ApiError && Object.values(error.fieldErrors)[0]) || errorText(error);
+}
+
 /** The text to show for any failed request. */
 export function errorText(error: unknown): string {
   return error instanceof ApiError ? error.message : 'We could not reach the server. Please try again.';
