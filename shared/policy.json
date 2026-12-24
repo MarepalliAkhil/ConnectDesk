@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "default": "deny",
+  "tokens": {
+    "any": "Everyone, including visitors who are not signed in",
+    "authenticated": "Every role in shared/product.json",
+    "anonymous": "Only visitors who are not signed in",
+    "internal": "Machine calls carrying the X-Tick-Secret header (cron)",
+    "platform": "Only the operator's own account, created with bootstrap_admin"
+  },
+  "routes": {
+    "/dashboard": { "roles": ["authenticated"] },
+    "/notes": { "roles": ["authenticated"], "feature": "notes" },
+    "/members": { "roles": ["owner", "admin", "manager"] },
+    "/settings/organisation": { "roles": ["owner", "admin"] },
+    "/settings/ai": { "roles": ["owner", "admin"], "feature": "assistant" },
+    "/audit": { "roles": ["owner", "admin"] },
+    "/email-log": { "roles": ["owner", "admin"] },
+    "/notifications": { "roles": ["authenticated"] },
+    "/profile": { "roles": ["authenticated"] },
+    "/for-recruiters": { "roles": ["any"], "feature": "recruitersPage" }
+  },
+  "actions": {
+    "system.ping": { "roles": ["any"], "description": "Health check with zero database queries" },
+    "system.tick": { "roles": ["internal"], "description": "Frequent cron hook" },
+    "system.nightly": { "roles": ["internal"], "description": "Nightly cron hook" },
+    "seo.robots": { "roles": ["any"], "description": "robots.txt" },
+
+    "auth.csrf": { "roles": ["any"], "description": "Issue the CSRF cookie" },
+    "auth.register": { "roles": ["anonymous"], "feature": "registration", "description": "Create an account and a new organisation" },
+    "auth.login": { "roles": ["any"], "description": "Sign in with email and password" },
+    "auth.logout": { "roles": ["any"], "description": "Sign out and revoke the refresh token" },
+    "auth.refresh": { "roles": ["any"], "description": "Rotate the refresh cookie" },
+    "auth.me": { "roles": ["authenticated"], "description": "Current user, organisation and role" },
+    "auth.password_reset": { "roles": ["any"], "description": "Ask for a password reset email" },
+    "auth.password_reset_check": { "roles": ["any"], "description": "Whether a password link still works" },
+    "auth.password_reset_confirm": { "roles": ["any"], "description": "Set a new password with a reset link" },
+    "auth.demo_login": { "roles": ["any"], "description": "One-click sign-in to a seeded demo account (needs DEMO_MODE and DEMO_LOGIN_ENABLED)" },
+    "demo.config": { "roles": ["any"], "description": "Whether demo sign-in is on, and its roles" },
+
+    "profile.read": { "roles": ["authenticated"], "description": "Read your own profile" },
+    "profile.update": { "roles": ["authenticated"], "description": "Update your own profile" },
+    "profile.password": { "roles": ["authenticated"], "description": "Change your own password" },
+    "profile.notifications": { "roles": ["authenticated"], "description": "Email categories and quiet hours" },
+
+    "org.read": { "roles": ["authenticated"], "description": "The organisations you belong to" },
+    "org.switch": { "roles": ["authenticated"], "description": "Change which of your organisations you are working in" },
+    "org.update": { "roles": ["owner", "admin"], "description": "Rename the organisation" },
+    "members.list": { "roles": ["owner", "admin", "manager"], "description": "People in the organisation" },
+    "members.update": { "roles": ["owner", "admin"], "description": "Change a person's role, or remove or restore their access" },
+    "invites.manage": { "roles": ["owner", "admin"], "description": "Invite people, send an invite again, cancel it" },
+    "invites.check": { "roles": ["any"], "description": "What an invite link is for" },
+    "invites.accept": { "roles": ["any"], "description": "Accept an invite with its single-use link" },
+
+    "audit.list": { "roles": ["owner", "admin"], "description": "Sensitive actions in the organisation" },
+    "outbox.list": { "roles": ["owner", "admin"], "description": "Emails the organisation caused, with delivery status" },
+    "outbox.retry": { "roles": ["owner", "admin"], "description": "Send a failed email again" },
+
+    "notifications.list": { "roles": ["authenticated"], "description": "My notifications" },
+    "notifications.read": { "roles": ["authenticated"], "description": "Mark my notifications read" },
+    "notifications.test": { "roles": ["authenticated"], "description": "Send myself a test notification" },
+    "realtime.ticket": { "roles": ["authenticated"], "description": "Single-use WebSocket ticket" },
+
+    "files.upload": { "roles": ["owner", "admin", "manager", "member"], "description": "Upload a file (type and size checked)" },
+    "files.read": { "roles": ["authenticated"], "description": "Download a file I uploaded" },
+    "files.delete": { "roles": ["owner", "admin", "manager", "member"], "description": "Delete a file I uploaded" },
+
+    "dashboard.read": { "roles": ["authenticated"], "description": "Numbers and charts for the dashboard" },
+    "contact.send": { "roles": ["any"], "feature": "contactForm", "description": "Send the author a message (rate limited, anti-spam)" },
+    "platform.demo_status": { "roles": ["platform"], "description": "What demo data exists" },
+    "platform.demo_reset": { "roles": ["platform"], "description": "Rebuild the demo data (demo rows only)" },
+
+    "ai.status": { "roles": ["authenticated"], "feature": "assistant", "description": "Whether the AI assistant is available to me, and my consent" },
+    "ai.chat": { "roles": ["authenticated"], "feature": "assistant", "description": "One turn with the assistant" },
+    "ai.consent": { "roles": ["authenticated"], "feature": "assistant", "description": "Read, give or withdraw my consent" },
+    "ai.memory": { "roles": ["authenticated"], "feature": "assistant", "description": "Clear what the assistant remembers of our conversation" },
+    "ai.proposals": { "roles": ["authenticated"], "feature": "assistant", "description": "My proposal cards: list, confirm, cancel" },
+    "ai.settings": { "roles": ["owner", "admin"], "feature": "assistant", "description": "Assistant switches, limits and budget (audited)" },
+    "ai.usage": { "roles": ["owner", "admin"], "feature": "assistant", "description": "Usage counts and estimated spending, without prompts" },
+
+    "notes.read": { "roles": ["authenticated"], "feature": "notes", "description": "Read the organisation's notes" },
+    "notes.create": { "roles": ["owner", "admin", "manager", "member"], "feature": "notes", "description": "Write a note" },
+    "notes.update": { "roles": ["owner", "admin", "manager", "member"], "feature": "notes", "description": "Edit a note (your own; managers and above, anyone's)" },
+    "notes.delete": { "roles": ["owner", "admin", "manager", "member"], "feature": "notes", "description": "Delete a note (your own; managers and above, anyone's)" }
+  }
+}

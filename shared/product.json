@@ -1,0 +1,160 @@
+{
+  "_note": "The one configuration file of this product: name, colours, roles, navigation and features. The backend, the frontend and the emails all read it. See README.md, section \"The product file\".",
+  "name": "ConnectDesk",
+  "slug": "connectdesk",
+  "tagline": "ConnectDesk, ready to build.",
+  "description": "ConnectDesk: describe your product here in one sentence (shared/product.json).",
+  "currency": "INR",
+  "highlights": [
+    {
+      "title": "Every team has its own space",
+      "text": "Each organisation sees only its own records. Another organisation's record does not exist as far as the app is concerned."
+    },
+    {
+      "title": "Roles that mean something",
+      "text": "One permission file decides who may do what. Anything it does not mention is refused."
+    },
+    {
+      "title": "An assistant that asks first",
+      "text": "It reads what you may read, prepares changes as cards and waits for you to confirm."
+    }
+  ],
+  "roles": [
+    {
+      "key": "owner",
+      "label": "Owner",
+      "description": "Everything, including other owners"
+    },
+    {
+      "key": "admin",
+      "label": "Admin",
+      "description": "People, settings, logs and all records"
+    },
+    {
+      "key": "manager",
+      "label": "Manager",
+      "description": "All records, and the people list"
+    },
+    {
+      "key": "member",
+      "label": "Member",
+      "description": "Their own records, and reading everyone's"
+    },
+    {
+      "key": "viewer",
+      "label": "Viewer",
+      "description": "Reading only"
+    }
+  ],
+  "defaultInviteRole": "member",
+  "home": "/dashboard",
+  "nav": [
+    {
+      "to": "/dashboard",
+      "label": "Dashboard",
+      "icon": "home"
+    },
+    {
+      "to": "/notes",
+      "label": "Notes",
+      "icon": "document"
+    },
+    {
+      "to": "/members",
+      "label": "People",
+      "icon": "users"
+    },
+    {
+      "to": "/settings/organisation",
+      "label": "Organisation",
+      "icon": "building"
+    },
+    {
+      "to": "/settings/ai",
+      "label": "Assistant",
+      "icon": "sparkle"
+    },
+    {
+      "to": "/audit",
+      "label": "Audit log",
+      "icon": "shield"
+    },
+    {
+      "to": "/email-log",
+      "label": "Email log",
+      "icon": "mail"
+    },
+    {
+      "to": "/notifications",
+      "label": "Notifications",
+      "icon": "bell"
+    },
+    {
+      "to": "/profile",
+      "label": "Profile",
+      "icon": "user"
+    }
+  ],
+  "features": {
+    "registration": true,
+    "notes": true,
+    "assistant": true,
+    "recruitersPage": true,
+    "contactForm": true
+  },
+  "assistant": {
+    "name": "Pilot",
+    "extraRefusals": []
+  },
+  "author": {
+    "name": "Akhil Marepalli",
+    "email": "",
+    "github": "https://github.com/MarepalliAkhil",
+    "linkedin": "https://www.linkedin.com/in/akhil-marepalli-56694532b",
+    "repo": "https://github.com/MarepalliAkhil/connectdesk"
+  },
+  "colors": {
+    "ink": "#17233B",
+    "inkSoft": "#33415C",
+    "muted": "#51607A",
+    "canvas": "#EEF2F7",
+    "canvasDeep": "#DDE4EE",
+    "surface": "#FFFFFF",
+    "primary": "#1D55B8",
+    "primaryStrong": "#163F8A",
+    "primarySoft": "#DFE9FB",
+    "onPrimary": "#FFFFFF",
+    "highlight": "#FFB547",
+    "onHighlight": "#17233B",
+    "accent": "#9C3B12",
+    "accentSoft": "#FCE7DB",
+    "success": "#1B6B41",
+    "successSoft": "#DAF3E4",
+    "danger": "#B42318",
+    "dangerSoft": "#FDE4E1",
+    "warning": "#7A4F00",
+    "warningSoft": "#FFF1CC"
+  },
+  "colorsDark": {
+    "ink": "#E9EEF7",
+    "inkSoft": "#CBD5E6",
+    "muted": "#A3B1C9",
+    "canvas": "#0D1524",
+    "canvasDeep": "#1A2740",
+    "surface": "#142036",
+    "primary": "#9DC0FF",
+    "primaryStrong": "#C2D8FF",
+    "primarySoft": "#20355C",
+    "onPrimary": "#0D1524",
+    "highlight": "#FFB547",
+    "onHighlight": "#17233B",
+    "accent": "#FFAE85",
+    "accentSoft": "#4A2817",
+    "success": "#70DEA0",
+    "successSoft": "#123B28",
+    "danger": "#FF9A90",
+    "dangerSoft": "#4B1A18",
+    "warning": "#F5CA68",
+    "warningSoft": "#40300A"
+  }
+}

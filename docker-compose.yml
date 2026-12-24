@@ -1,0 +1,22 @@
+# The local development database, nothing else. The password is a fixed throwaway value on purpose.
+# Production uses Neon (docs/DEPLOY.md). Port 55833 on your PC, so it never clashes with another Postgres.
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: connectdesk-db
+    environment:
+      POSTGRES_USER: connectdesk
+      POSTGRES_PASSWORD: connectdesk
+      POSTGRES_DB: connectdesk
+    ports:
+      - "127.0.0.1:55833:5432"
+    volumes:
+      - connectdesk-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U connectdesk -d connectdesk"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  connectdesk-pg:

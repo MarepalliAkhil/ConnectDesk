@@ -1,0 +1,252 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Glass design system. The colours are in shared/product.json (see tailwind.config.ts); the surfaces and
+ * pieces are here.
+ *
+ * Glass: subtle (inside other panels), standard (cards), strong (forms, menus, dialogs). Only things that
+ * stay still while the page scrolls under them (sidebar, top bar, dialogs) blur what is behind: a blur on
+ * every card makes scrolling stutter. With "Reduce transparency" (Profile, or the device's own setting)
+ * everything becomes solid.
+ */
+@layer base {
+  :root {
+    --g-subtle: 0.55;
+    --g-standard: 0.78;
+    --g-strong: 0.92;
+    --g-dialog: 0.97;
+    --g-border: 0.12;
+    --g-blur: 18px;
+    /* One place for the floating bar's size: the phone menu and the section bar sit right under it. */
+    --nav-top: 0.75rem;
+    --nav-h: 3.5rem;
+    --nav-offset: calc(var(--nav-top) + var(--nav-h) + 0.5rem);
+    --section-anchor: calc(var(--nav-offset) + 4rem);
+  }
+  @media (min-width: 768px) {
+    :root {
+      --nav-h: 3.75rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    :root {
+      --section-anchor: calc(var(--nav-offset) + 1rem);
+    }
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-canvas font-sans text-[15px] leading-6 text-ink antialiased sm:text-base;
+    min-width: 320px;
+  }
+  :focus-visible {
+    outline: 3px solid rgb(var(--c-primary));
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  thead th {
+    @apply bg-surface;
+  }
+  tbody tr:nth-child(even) {
+    background-color: rgb(var(--c-ink) / 0.03);
+  }
+  tbody tr:hover {
+    background-color: rgb(var(--c-primary) / 0.07);
+  }
+}
+
+@layer components {
+  /* ---------------------------------------------------------------- the page behind the glass */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -10;
+    background:
+      radial-gradient(48rem 32rem at 8% -6%, rgb(var(--c-primary) / 0.2), transparent 65%),
+      radial-gradient(40rem 30rem at 100% 100%, rgb(var(--c-highlight) / 0.2), transparent 65%), rgb(var(--c-canvas));
+  }
+
+  /* ---------------------------------------------------------------- glass */
+  .glass,
+  .glass-subtle,
+  .glass-strong,
+  .glass-panel,
+  .glass-pill,
+  .icon-btn {
+    border: 1px solid rgb(var(--c-ink) / var(--g-border));
+    background-color: rgb(var(--c-surface) / var(--g-standard));
+  }
+  .glass,
+  .glass-strong,
+  .glass-panel {
+    @apply shadow-glass;
+  }
+  .glass-subtle {
+    background-color: rgb(var(--c-surface) / var(--g-subtle));
+  }
+  .glass-strong,
+  .glass:has(table),
+  .glass:has(form) {
+    background-color: rgb(var(--c-surface) / var(--g-strong));
+  }
+  .glass-panel {
+    border-radius: 1.25rem;
+  }
+  /* Glass inside glass: a lighter tint and no second shadow. */
+  :is(.glass, .glass-strong) :is(.glass, .glass-strong):not([role='dialog']) {
+    background-color: rgb(var(--c-canvas) / var(--g-subtle));
+    box-shadow: none;
+  }
+  .blurred,
+  [role='dialog'].glass {
+    -webkit-backdrop-filter: blur(var(--g-blur)) saturate(160%);
+    backdrop-filter: blur(var(--g-blur)) saturate(160%);
+  }
+  [role='dialog'].glass {
+    background-color: rgb(var(--c-surface) / var(--g-dialog));
+  }
+  .icon-btn {
+    @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink transition-[box-shadow,color];
+  }
+  .icon-btn:hover {
+    @apply text-primary-strong shadow-card;
+  }
+  /* Page text that scrolls up behind the floating top bar fades out before the gap above it. */
+  .nav-veil {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 19;
+    height: 2rem;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgb(var(--c-canvas)) 30%, rgb(var(--c-canvas) / 0));
+  }
+  .nav-item {
+    @apply relative flex min-h-11 items-center gap-3 whitespace-nowrap rounded-xl px-3 text-sm font-medium text-ink-soft transition-colors;
+  }
+  .nav-item:hover {
+    @apply bg-ink/5 text-ink;
+  }
+  .nav-item[aria-current='page'] {
+    @apply bg-primary-soft font-semibold text-primary-strong;
+  }
+
+  /* ---------------------------------------------------------------- forms */
+  .field-glass {
+    background-color: rgb(var(--c-surface) / var(--g-strong));
+    border-color: rgb(var(--c-ink) / 0.45); /* 3:1 against the panel, so the box itself is visible */
+  }
+  input[type='file']::file-selector-button {
+    @apply mr-3 rounded-lg border-0 bg-primary-soft px-3 py-1 text-sm font-semibold text-primary-strong;
+  }
+  /* Labels sit on the input's top edge, on the field's own surface. */
+  .field {
+    @apply relative;
+  }
+  .field > label.float-label {
+    @apply absolute left-3 top-0 z-[1] -translate-y-1/2 rounded-md bg-surface px-1.5 text-xs font-semibold leading-5 text-ink-soft;
+    max-width: calc(100% - 1.5rem);
+  }
+  .field:focus-within > label.float-label {
+    @apply text-primary-strong;
+  }
+  .field > :is(input, select, textarea) {
+    @apply pt-3.5;
+  }
+  .field-error {
+    @apply flex items-start gap-1.5;
+  }
+  .field-error::before {
+    content: '!' / '';
+    @apply mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-danger text-[10px] font-bold leading-none text-surface;
+  }
+
+  /* ---------------------------------------------------------------- pieces */
+  .skip-link {
+    @apply sr-only rounded-lg bg-ink px-4 py-2 text-surface focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50;
+  }
+  /* A scrolling box is the containing block of what it holds, so hidden text in a wide table scrolls with
+     the table instead of widening the page. */
+  .overflow-auto,
+  .overflow-x-auto {
+    position: relative;
+  }
+  .skeleton {
+    @apply relative overflow-hidden rounded-md bg-ink/10;
+  }
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgb(var(--c-surface) / 0.5), transparent);
+    transform: translateX(-100%);
+    animation: shimmer 1.6s ease-in-out infinite;
+  }
+  .lift {
+    transition:
+      transform 0.18s ease,
+      box-shadow 0.18s ease;
+  }
+  .lift:hover {
+    transform: translateY(-3px);
+    @apply shadow-lift;
+  }
+  .press:active {
+    transform: scale(0.97);
+  }
+  .menu-panel {
+    top: var(--nav-offset);
+    max-height: calc(100dvh - var(--nav-offset) - 0.75rem);
+  }
+  .section-sticky {
+    top: var(--nav-offset);
+  }
+  .section-anchor {
+    scroll-margin-top: var(--section-anchor);
+  }
+}
+
+/* "Reduce transparency": solid surfaces, same layout. */
+.solid {
+  --g-subtle: 1;
+  --g-standard: 1;
+  --g-strong: 1;
+  --g-dialog: 1;
+}
+.solid :is(.blurred, [role='dialog'].glass) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* "Reduce motion" (Profile) or the device's setting: changes happen at once. */
+.still *,
+.still *::before,
+.still *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+.still :is(.lift:hover, .press:active) {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .lift:hover,
+  .press:active {
+    transform: none;
+  }
+}

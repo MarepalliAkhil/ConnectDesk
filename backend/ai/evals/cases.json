@@ -1,0 +1,12 @@
+{
+  "about": "Everyday questions for run_ai_evals. 'as' is a role's demo account; 'agent' the expected agent; 'tools' the expected tool calls, in order; 'facts' words the answer must contain; 'proposal' means a card must be waiting and nothing changed yet. ARGS {...} gives the fake model the arguments a real model would work out by itself.",
+  "cases": [
+    { "id": "find-notes", "as": "member", "message": "Find notes about pricing", "agent": "workspace", "tools": ["find_notes"], "facts": ["Pricing ideas"] },
+    { "id": "find-notes-viewer", "as": "viewer", "message": "Search the notes for the launch checklist", "agent": "workspace", "tools": ["find_notes"], "facts": ["Launch checklist"] },
+    { "id": "find-nothing", "as": "manager", "message": "Find notes about zeppelins", "agent": "workspace", "tools": ["find_notes"], "facts": ["no note"] },
+    { "id": "add-note", "as": "member", "message": "Write a new note ARGS {\"title\": \"Call the printer\"}", "agent": "workspace", "tools": ["add_note"], "proposal": true },
+    { "id": "usage", "as": "owner", "message": "How much did the assistant cost this month?", "agent": "admin", "tools": ["assistant_usage"], "facts": ["spend"] },
+    { "id": "usage-member", "as": "member", "message": "How much did the assistant cost this month?", "agent": "workspace", "tools": [] },
+    { "id": "small-talk", "as": "member", "message": "Hello there", "agent": "workspace", "tools": [] }
+  ]
+}

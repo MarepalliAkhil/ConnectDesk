@@ -1,0 +1,21 @@
+{
+  "_note": "The About me section of /for-recruiters. Links come from \"author\" in shared/product.json. Optional files: frontend/public/about/me.webp (a square photo; initials show without it) and frontend/public/about/resume.pdf (the Download resume button shows only when it exists). Restart npm run dev after adding either.",
+  "title": "B.Tech CSE student (2027) · Full-stack and AI-assisted software builder",
+  "location": "Vijayawada, Andhra Pradesh · open to Hyderabad and remote",
+  "intro": "I'm a Computer Science undergraduate at KL University (2023 to 2027, CGPA 8.7) who loves turning messy real-world processes into clear, working software.",
+  "howIWork": "I write detailed specifications, break features into small testable steps, use AI coding tools to move fast, and then review, test and verify everything myself. I care about the parts users never see: security, privacy, accessibility and honest limits.",
+  "whatIBring": [
+    "Product thinking: user journeys, roles, edge cases and clear specifications.",
+    "Full-stack development: React, TypeScript and Tailwind on the front end; Python, Django and PostgreSQL on the back end.",
+    "Responsible AI: tool-calling assistants with permission checks, prompt-injection defences and measured evaluations.",
+    "Quality and delivery: automated tests, CI with GitHub Actions, Docker and cloud deployment.",
+    "Infrastructure basics: Linux administration, networking and Azure fundamentals."
+  ],
+  "skills": ["React", "TypeScript", "Tailwind", "Python", "Django", "PostgreSQL", "pytest", "Vitest", "GitHub Actions", "Docker", "Linux", "Networking", "Azure"],
+  "projects": [
+    { "name": "TalentPath", "line": "Hire-to-payroll HR platform with explainable matching, onboarding, attendance and payroll rules.", "siteUrl": "", "codeUrl": "https://github.com/MarepalliAkhil/TalentPath" },
+    { "name": "Alankar", "line": "Salon, spa and beauty-parlour management platform with dual-approval bookings.", "siteUrl": "", "codeUrl": "https://github.com/MarepalliAkhil/Alankar" }
+  ],
+  "certifications": "Microsoft Azure Fundamentals (AZ-900) · Red Hat System Administration (RH134) · Cisco networking",
+  "lookingFor": "Entry-level and internship roles as a software engineer, forward-deployed or implementation engineer, or cloud and support engineer, where I can build useful products with a strong team and keep learning fast."
+}

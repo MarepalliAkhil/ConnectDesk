@@ -1,0 +1,236 @@
+"""Demo data: idempotent, reset touches demo rows only, and the shared accounts cannot spoil it."""
+
+import threading
+
+import pytest
+from django.core.management import CommandError, call_command
+from rest_framework.test import APIClient
+
+from accounts.models import User
+from ai.evals import runner
+from core.models import AuditLog
+from demo import reset, safety, seed
+from demo.access import demo_account_for, demo_email
+from demo.safety import DemoResetRefused, delete_demo_data
+from notes.models import Note
+from orgs.models import Membership, Organisation
+from orgs.services import create_organisation, join
+
+from .conftest import PASSWORD, ROLES, client_as, sign_in
+
+
+def snapshot() -> dict:
+    """Every row of every model, by primary key."""
+    from django.apps import apps
+
+    return {m._meta.label: list(m._base_manager.order_by("pk").values()) for m in apps.get_models()}
+
+
+@pytest.fixture
+def demo_on(settings, db):
+    settings.DEMO_MODE = settings.DEMO_LOGIN_ENABLED = True
+    seed.seed_demo()
+    return settings
+
+
+def test_seeding_twice_changes_nothing(db):
+    call_command("seed_demo", verbosity=0)
+    first = snapshot()
+    call_command("seed_demo", verbosity=0)
+    assert snapshot() == first
+    assert User.objects.count() == len(ROLES) and Organisation.objects.get().is_demo
+    assert seed.demo_status()["missing_roles"] == []
+
+
+def test_seeding_fills_in_only_what_is_missing(db):
+    seed.seed_demo()
+    Note.everything.filter(title="Pricing ideas").delete()
+    User.objects.get(email=demo_email("viewer")).delete()
+    seed.seed_demo()
+    assert Note.everything.filter(title="Pricing ideas").count() == 1
+    assert demo_account_for("viewer") is not None
+
+
+def test_a_reset_rebuilds_the_demo_and_leaves_every_real_row_alone(users, demo_on):
+    owner = users["owner"]
+    client_as(owner).post("/api/notes", {"title": "Real note"}, format="json")
+    sign_in(owner)
+    demo = demo_account_for("member")
+    client_as(demo).post("/api/notes", {"title": "Scribble"}, format="json")
+    orgs, people = [owner.org.pk], [u.pk for u in users.values()]
+
+    def real_rows():
+        return [
+            list(User.objects.filter(pk__in=people).order_by("pk").values()),
+            list(Membership.objects.filter(org__in=orgs).order_by("pk").values()),
+            list(Note.everything.filter(org__in=orgs).values()),
+            list(AuditLog.objects.filter(org__in=orgs).order_by("pk").values()),
+        ]
+
+    before = real_rows()
+    assert reset.reset_demo_data()["skipped"] is False
+    assert real_rows() == before
+    assert not Note.everything.filter(title="Scribble").exists()
+    assert demo_account_for("member").pk != demo.pk
+
+
+def test_a_reset_that_would_touch_a_real_row_changes_nothing(users, demo_on):
+    # A real person was put in the demo organisation by hand.
+    join(Organisation.objects.get(is_demo=True), users["member"], "viewer")
+    before = snapshot()
+    with pytest.raises(DemoResetRefused, match="nothing was changed"):
+        delete_demo_data()
+    with pytest.raises(CommandError):
+        call_command("seed_demo", reset=True)
+    assert snapshot() == before
+
+
+def test_a_demo_person_in_a_real_organisation_blocks_the_reset_too(users, demo_on):
+    join(users["owner"].org, demo_account_for("member"), "viewer")
+    with pytest.raises(DemoResetRefused):
+        delete_demo_data()
+
+
+def test_nothing_is_reset_outside_demo_mode(settings, db):
+    seed.seed_demo()
+    settings.DEMO_MODE = False
+    before = snapshot()
+    assert reset.reset_demo_data() == {"skipped": True} and reset.start_reset_in_background() == "skipped"
+    assert snapshot() == before
+
+
+# ---------------------------------------------------------------- one-click sign-in
+def demo_login(role, client=None, **extra):
+    return (client or APIClient()).post("/api/auth/demo-login", {"role": role, **extra}, format="json")
+
+
+@pytest.mark.parametrize("role", ROLES)
+def test_one_click_sign_in(demo_on, role):
+    client = APIClient()
+    assert demo_login(role, client).data["user"]["email"] == demo_email(role)
+    assert client.get("/api/auth/me").data["user"]["role"] == role
+    accounts = client.get("/api/demo/config").data["accounts"]
+    assert [a["role"] for a in accounts] == list(ROLES) and all(a["ready"] for a in accounts)
+
+
+def test_switching_signs_the_previous_person_out(demo_on, users):
+    client = sign_in(users["owner"])
+    old = client.cookies[demo_on.REFRESH_COOKIE].value
+    assert demo_login("viewer", client).status_code == 200
+    client.cookies[demo_on.REFRESH_COOKIE] = old
+    assert client.post("/api/auth/refresh").status_code == 401
+
+
+def test_a_real_account_can_never_be_reached(demo_on, users):
+    response = demo_login("owner", email=users["owner"].email, user_id=str(users["owner"].pk))
+    assert response.data["user"]["email"] == demo_email("owner")
+    assert demo_login("superuser").status_code == 400
+    User.objects.filter(email=demo_email("admin")).delete()
+    assert demo_login("admin").status_code == 409  # not replaced by a real admin
+
+
+@pytest.mark.parametrize("mode,login", [(True, False), (False, True), (False, False)])
+def test_buttons_need_both_settings(demo_on, mode, login):
+    demo_on.DEMO_MODE, demo_on.DEMO_LOGIN_ENABLED = mode, login
+    assert demo_login("owner").status_code == 404
+    assert APIClient().get("/api/demo/config").data == {"demo_login": False, "accounts": []}
+
+
+def test_demo_sign_in_is_rate_limited(demo_on):
+    client = APIClient()
+    codes = [demo_login("viewer", client).status_code for _ in range(31)]
+    assert codes == [200] * 30 + [429]
+
+
+def test_demo_accounts_have_no_password_unless_you_set_one(db, monkeypatch):
+    seed.seed_demo()
+    assert not demo_account_for("owner").has_usable_password()
+    delete_demo_data()
+    monkeypatch.setenv("DEMO_PASSWORD", PASSWORD)
+    seed.seed_demo()
+    assert demo_account_for("owner").check_password(PASSWORD)
+
+
+def test_shared_accounts_cannot_change_what_others_rely_on(demo_on):
+    owner = demo_account_for("owner")
+    client = client_as(owner)
+    someone = Membership.objects.exclude(user=owner).first().pk
+    attempts = [
+        client.post("/api/profile/password", {"current_password": "x", "new_password": PASSWORD}),
+        client.patch("/api/profile", {"full_name": "Rude Name"}),
+        client.patch("/api/org", {"name": "Rude Name"}),
+        client.post("/api/invites", {"email": "friend@mailbox.in"}),
+        client.patch(f"/api/members/{someone}", {"role": "viewer"}),
+        client.put("/api/ai/settings", {"enabled": True}, format="json"),
+    ]
+    assert [a.status_code for a in attempts] == [403] * len(attempts)
+    assert client.post("/api/notes", {"title": "Notes are fine"}).status_code == 201
+
+
+def test_no_password_link_for_demo_accounts(demo_on):
+    from notifications.models import EmailOutbox
+
+    APIClient().post("/api/auth/password-reset", {"email": demo_email("owner")})
+    assert not EmailOutbox.objects.filter(kind="password_reset").exists()
+
+
+# ---------------------------------------------------------------- the operator's box and the nightly job
+@pytest.fixture
+def operator(make_user):
+    user = make_user(name="The Operator")
+    create_organisation("Operator Ltd", user)
+    user.is_platform_admin = True
+    user.save()
+    return user
+
+
+def test_operator_resets_the_demo_after_typing_reset(demo_on, operator, monkeypatch):
+    started = []
+    monkeypatch.setattr(reset, "start_reset_in_background", lambda: started.append(1) or "started")
+    client = client_as(operator)
+    assert client.get("/api/platform/demo-data").data["demo_mode"] is True
+    assert client.post("/api/platform/demo-data", {"confirm": "yes"}).status_code == 400 and not started
+    assert client.post("/api/platform/demo-data", {"confirm": "RESET"}).status_code == 202 and started
+    demo_on.DEMO_MODE = False
+    assert client.post("/api/platform/demo-data", {"confirm": "RESET"}).status_code == 409
+
+
+@pytest.mark.django_db(transaction=True)
+def test_background_reset_runs_once_and_reports(settings):
+    settings.DEMO_MODE = True
+    seed.seed_demo()
+    assert reset.start_reset_in_background() == "started"
+    next(t for t in threading.enumerate() if t.name == "demo-reset").join(30)
+    assert reset.last_reset()["state"] == "done", reset.last_reset()
+    assert demo_account_for("owner") is not None
+    with reset._lock:
+        assert reset.start_reset_in_background() == "running"
+
+
+def test_first_run_free(db, settings, monkeypatch, capsys):
+    monkeypatch.setenv("DJANGO_LOAD_DOTENV", "0")
+    settings.DEMO_MODE = False
+    call_command("first_run_free")
+    assert not User.objects.exists() and "DEMO_MODE is not on" in capsys.readouterr().out
+    settings.DEMO_MODE = True
+    call_command("first_run_free")
+    assert User.objects.count() == len(ROLES)
+    before = snapshot()
+    call_command("first_run_free")
+    assert "nothing was seeded or reset" in capsys.readouterr().out and snapshot() == before
+
+
+def test_first_run_refuses_neons_pooled_address(db, monkeypatch):
+    from django.db import connection
+
+    monkeypatch.setitem(connection.settings_dict, "HOST", "ep-x-pooler.ap-southeast-1.aws.neon.tech")
+    with pytest.raises(CommandError, match="pooler"):
+        call_command("first_run_free")
+
+
+def test_evaluation_cases_match_the_demo_data(db):
+    seed.seed_demo()
+    report = runner.run_all({r: demo_account_for(r) for r in ROLES})
+    failed = [r for results in report["sets"].values() for r in results if not r["passed"]]
+    assert not failed and not report["skipped"]
+    assert safety.demo_orgs().count() == 1

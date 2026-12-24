@@ -1,0 +1,42 @@
+# Render Blueprint: one free web service for the API (docs/DEPLOY.md, step 3).
+# Values marked `sync: false` are asked for once and never stored in git.
+services:
+  - type: web
+    name: connectdesk-api
+    runtime: docker
+    plan: free
+    region: singapore
+    # Built from the repository root, because the image also needs shared/.
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/ping
+    autoDeploy: true
+    envVars:
+      - key: PRODUCTION
+        value: "true"
+      - key: DEBUG
+        value: "false"
+      - key: DJANGO_LOAD_DOTENV
+        value: "0"
+      - key: DEMO_MODE
+        value: "true"
+      - key: DEMO_LOGIN_ENABLED
+        value: "true"
+      # Behind Vercel and Render's own proxy, the visitor's address is the second from the right.
+      - key: NUM_PROXIES
+        value: "2"
+      # Your Vercel domain without https://, for example connectdesk.vercel.app
+      - key: FRONTEND_DOMAIN
+        sync: false
+      # Neon's direct address (no -pooler), without quotes.
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        sync: false
+      # Never change these two once the database holds data.
+      - key: FIELD_ENCRYPTION_KEY
+        sync: false
+      - key: BLIND_INDEX_KEY
+        sync: false
+      - key: INTERNAL_TICK_SECRET
+        sync: false
