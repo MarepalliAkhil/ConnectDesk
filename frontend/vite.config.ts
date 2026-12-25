@@ -56,6 +56,11 @@ function deployment(): Plugin {
 }
 
 const backend = process.env.VITE_API_PROXY ?? 'http://127.0.0.1:8000';
+const proxy = {
+  '/api': { target: backend, changeOrigin: false },
+  '/robots.txt': { target: backend, changeOrigin: false },
+  '/ws': { target: backend.replace(/^http/, 'ws'), ws: true, changeOrigin: false },
+};
 
 export default defineConfig({
   plugins: [react(), productHtml(), deployment()],
@@ -71,18 +76,16 @@ export default defineConfig({
     port: 5173,
     strictPort: true, // the backend trusts exactly this address (SITE_URL)
     fs: { allow: ['..'] },
-    proxy: {
-      '/api': { target: backend, changeOrigin: false },
-      '/robots.txt': { target: backend, changeOrigin: false },
-      '/ws': { target: backend.replace(/^http/, 'ws'), ws: true, changeOrigin: false },
-    },
+    proxy,
   },
+  // npm run build, then npm run preview: the production build on the same address, for Lighthouse.
+  preview: { port: 5173, strictPort: true, proxy },
   test: {
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
-    testTimeout: 20_000,
+    testTimeout: 60_000, // generous: the call-centre tests replay whole calls, and some PCs are several times slower
   },
 });

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, problemText } from '@/lib/api';
 import { CHANNELS, useCanned } from '@/lib/desk';
+import { onInsert } from '@/lib/deskai';
 import { formatTime } from '@/lib/format';
 import { refreshDesk } from '@/lib/live';
 import type { CallLog, ConversationDetail, Message } from '@/lib/types';
@@ -92,6 +93,16 @@ export function Composer({ base, conversation }: { base: string; conversation: C
       setHint(empty.length ? `Nothing to fill in for ${empty.join(', ')}. Check the text before you send it.` : '');
     },
   });
+  // A Desk AI reply the person chose: it only fills the box; sending stays theirs.
+  useEffect(
+    () =>
+      onInsert(conversation.id, (text) => {
+        setMode('reply');
+        setBody((before) => (before.trim() ? `${before.trimEnd()}\n\n${text}` : text));
+        setHint('Suggested by Desk AI. Read it, fill in any [confirm …], then send it yourself.');
+      }),
+    [conversation.id],
+  );
   const byEmail = conversation.channel !== 'chat';
   const noAddress = mode === 'reply' && byEmail && !conversation.contact.email;
   const error = send.error ?? insert.error;

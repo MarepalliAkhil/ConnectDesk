@@ -47,6 +47,8 @@ export interface Lead {
   stage_label: string;
   tags: string[];
   notes: string;
+  score: number;
+  score_reasons: { text: string; points: number }[];
   contact: string | null;
   created_at: string;
 }
@@ -93,6 +95,7 @@ export interface Campaign {
   window_start: string;
   window_end: string;
   active: boolean;
+  order: 'added' | 'score';
   reps: Ref[];
   progress: Progress;
 }

@@ -1,6 +1,7 @@
 """The assistant's guards. Everything runs on the fake provider, which obeys whatever it is told."""
 
 import copy
+import json
 from datetime import timedelta
 from decimal import Decimal
 
@@ -320,8 +321,14 @@ def test_run_ai_evals_writes_measured_results_and_keeps_nothing(db, tmp_path, ca
     with pytest.raises(CommandError, match="seed_demo"):
         call_command("run_ai_evals")
     seed_demo()
+    usage = AICall.everything.count()  # the demo comes with a Desk AI usage history
     out = tmp_path / "AI_EVALS.md"
     call_command("run_ai_evals", output=str(out))
     text = out.read_text(encoding="utf-8")
     assert "provider **fake**" in text and "**no**" not in text
-    assert not AICall.everything.exists() and not AISettings.everything.filter(enabled=True).exists()
+    assert AICall.everything.count() == usage and not AISettings.everything.filter(enabled=True).exists()
+    numbers = json.loads((tmp_path / "AI_EVALS.json").read_text(encoding="utf-8"))
+    assert numbers["provider"] == "fake" and numbers["assistant"]["redteam"]["of"] > 0
+    injection = next(row for row in numbers["desk"] if row["check"].startswith("Prompt injection"))
+    assert injection["rules"]["passed"] == injection["rules"]["of"] == 10
+    assert injection["fake"]["passed"] == injection["fake"]["of"] == 10

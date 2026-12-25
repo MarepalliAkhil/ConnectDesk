@@ -28,6 +28,8 @@ Customers have no account. They use the public pages.
 | `tickets` | Tickets, the SLA clock (`docs/SLA.md`), surveys, the home page, the desk settings |
 | `calls` | The simulated call centre: phone menu, queues, agent states, softphone, callbacks, wallboard, do-not-call list (`docs/TELEPHONY.md`) |
 | `sales` | Leads, campaigns, the power dialer, outcomes, follow-ups, performance (`docs/SALES.md`) |
+| `kb` | Help articles, their search index, the public help centre |
+| `deskai` | Desk AI: assist, triage, quality, sales coaching, insights, its settings (`docs/AI.md`) |
 
 The rules are in each module's `services.py`. LaunchPad's example module, `notes`, is switched off in `shared/product.json`. Its code stays because the starter's own tests use it as their example record.
 
@@ -47,6 +49,12 @@ The rules are in each module's `services.py`. LaunchPad's example module, `notes
 
 **Canned responses.** Placeholders: `{contact.first_name}`, `{contact.name}`, `{ticket.number}`, `{ticket.subject}`, `{agent.first_name}`, `{business.name}`. They are filled in once, as plain text.
 
+**Desk AI.** Suggestions only: AI suggests, humans decide. Nothing is sent, changed, closed or dialled until a person confirms a card, and personal data is removed before any text reaches a model. Admins choose the features, the provider (or rules only) and the thresholds under Desk AI settings. Who may do what is in `shared/policy.json` (`deskai.*`, `triage.*`, `qa.*`, `coaching.*`, `kb.*`, `insights.read`). Details: `docs/AI.md`.
+
+**Knowledge base.** Admins and supervisors write articles; everybody signed in reads them. Only published public articles appear in the help centre and in suggested replies.
+
+**Saved views.** Anyone may save a set of inbox filters under a name, pin it, rename it, give it the filters shown now, or delete it; changes and deletions are in the audit log. Supervisors and admins may share one of their views with a team; the team sees it but cannot change it.
+
 **Survey.** Resolving a ticket emails a link for one rating (1 to 5) and a comment. It works once, for seven days. A customer who answered is not asked again for the same ticket.
 
 **Phone numbers.** Sales reps see `•••••• 1234` everywhere. During their own call they can show the whole number; each time is written to the audit log.
@@ -60,6 +68,8 @@ The rules are in each module's `services.py`. LaunchPad's example module, `notes
 | `/contact?desk=<key>` | Writing to the business | 5 an hour |
 | `/widget?desk=<key>` | Chatting | 10 new chats an hour, 20 messages a minute |
 | `/survey?token=…` | Rating a solved ticket | 30 an hour |
+| `/help?desk=<key>` | Reading and searching help articles | 120 a minute |
+| `/for-recruiters` | What the project is, how it is built and tested, and the demo buttons | - |
 
 Without `desk`, a page belongs to the first demo business in demo mode, or to the only business there is.
 
@@ -67,5 +77,5 @@ Without `desk`, a page belongs to the first demo business in demo mode, or to th
 
 - Real phone calls. Only the simulated provider exists.
 - Receiving real email.
-- Saved views are the three fixed ones: My open, Unassigned, Breaching soon.
 - The assistant has no tools for contacts or tickets yet; it points to pages.
+- Desk AI searches by keywords, not meaning, and works in English only.

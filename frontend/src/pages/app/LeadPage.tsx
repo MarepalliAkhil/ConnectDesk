@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
+import { CoachingBox, ScoreReasons } from '@/components/deskai/Coaching';
 import { Icon } from '@/components/Icon';
 import { FollowUpDialog, FollowUpList } from '@/components/sales/FollowUps';
 import { LeadDialog } from '@/components/sales/LeadForms';
@@ -19,6 +20,7 @@ export function LeadPage() {
   const client = useQueryClient();
   const navigate = useNavigate();
   const [dialog, setDialog] = useState<'edit' | 'follow-up' | null>(null);
+  const [coached, setCoached] = useState('');
   const lead = useQuery({ queryKey: ['lead', id], queryFn: () => api<LeadDetail>(`/leads/${id}`) });
   const call = useDialerAction();
   // By lead, not by number: a rep who sees only the last digits can block it too.
@@ -102,6 +104,9 @@ export function LeadPage() {
             </ul>
           )}
           {l.notes && <p className="mt-4 whitespace-pre-line break-words text-sm text-ink-soft">{l.notes}</p>}
+          <div className="mt-4 border-t border-ink/10 pt-4">
+            <ScoreReasons score={l.score} reasons={l.score_reasons} />
+          </div>
           <div className="mt-4 flex flex-col items-start gap-1 text-sm font-semibold">
             {l.contact && (
               <Link to={`/contacts/${l.contact}`} className="text-primary-strong underline">
@@ -133,6 +138,17 @@ export function LeadPage() {
                     {[formatTime(a.at), a.rep, a.campaign, a.talk_seconds ? clock(a.talk_seconds) : ''].filter(Boolean).join(' · ')}
                   </span>
                   {a.notes && <span className="block whitespace-pre-line break-words text-ink-soft">{a.notes}</span>}
+                  {a.outcome && a.talk_seconds > 0 && may('coaching.read') && (
+                    <button
+                      type="button"
+                      aria-expanded={coached === a.id}
+                      className="mt-1 min-h-10 font-semibold text-primary-strong underline"
+                      onClick={() => setCoached(coached === a.id ? '' : a.id)}
+                    >
+                      {coached === a.id ? 'Hide coaching' : 'Objections and follow-up'}
+                    </button>
+                  )}
+                  {coached === a.id && <CoachingBox attempt={a.id} />}
                 </li>
               ))}
             </ol>

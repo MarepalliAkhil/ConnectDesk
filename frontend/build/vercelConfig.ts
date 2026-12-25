@@ -48,7 +48,7 @@ export function vercelConfigProblems(config: VercelConfig): string[] {
   if (origins.some((o) => o.includes(PLACEHOLDER_HOST))) {
     problems.push(
       `vercel.json still points at the placeholder ${PLACEHOLDER_HOST}. ` +
-        'Paste your Render URL into the /api rewrite (see docs/DEPLOY.md, step 4).',
+        'Paste your Render URL into the /api rewrite (see docs/DEPLOY.md, step 5).',
     );
   }
   if (origins.some((o) => !o.endsWith('.onrender.com'))) {

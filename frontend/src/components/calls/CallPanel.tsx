@@ -6,6 +6,7 @@ import { Badge, Button, Chip, ErrorNote, SelectField } from '@/components/ui';
 import { api, problemText } from '@/lib/api';
 import { clock, useCounting, usePhoneAction, type CallDetail, type Phone } from '@/lib/calls';
 import { useTeams } from '@/lib/desk';
+import { CallAssistBox } from '../deskai/CallAssist';
 
 /** Who is on the line: the contact's card, or a stranger. */
 export function CallerCard({ call }: { call: CallDetail }) {
@@ -167,6 +168,7 @@ export function CallPanel({ phone, since }: { phone: Phone; since: number }) {
             </p>
           )}
           {mine && call.status === 'active' && transferring && <Transfer call={call} onDone={() => setTransferring(false)} />}
+          {mine && call.status === 'active' && <CallAssistBox call={call.id} />}
           <div className="grid grid-cols-2 gap-2">
             {mine && call.status === 'active' && (
               <>

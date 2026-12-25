@@ -1,9 +1,12 @@
 from django.urls import path
 
-from . import public, views
+from . import public, saved_views, views
 
 urlpatterns = [
     path("inbox", views.ConversationListView.as_view(), name="inbox"),
+    path("inbox/views", saved_views.SavedViewListView.as_view(), name="inbox-views"),
+    path("inbox/views/<uuid:pk>", saved_views.SavedViewView.as_view(), name="inbox-view"),
+    path("inbox/views/<uuid:pk>/share", saved_views.SavedViewShareView.as_view(), name="inbox-view-share"),
     path("inbox/receive-email", views.ReceiveEmailView.as_view(), name="receive-email"),
     path("inbox/<uuid:pk>", views.ConversationView.as_view(), name="conversation"),
     path("inbox/<uuid:pk>/reply", views.ReplyView.as_view(), name="conversation-reply"),

@@ -19,5 +19,7 @@ urlpatterns = [
     path("api/", include("tickets.urls")),
     path("api/", include("calls.urls")),
     path("api/", include("sales.urls")),
+    path("api/", include("kb.urls")),
+    path("api/", include("deskai.urls")),
     path("api/", include("notes.urls")),
 ]

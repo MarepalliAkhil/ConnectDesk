@@ -70,7 +70,7 @@ Each is one file in the module. The starter finds it by its name; there is nothi
 | `dashboard.py` | `widgets(user)` | Tiles and charts on the dashboard |
 | `ai_tools.py` | `register(Tool(...))` | Things the assistant can look up or prepare (`docs/AI.md`) |
 | `demo_seed.py` | `seed(ctx)`, `count(org)` | Demo data. Use `get_or_create`, so a second run adds nothing |
-| `scheduled.py` | `tick(now)`, `nightly(now)` | Work done every 15 minutes, or at night |
+| `scheduled.py` | `tick(now)`, `nightly(now)` | Work done on every tick (every 5 minutes on the free deployment), or at night |
 
 For notifications, call `notify(...)` from `notifications/services.py` in your service, and add the kind to `TEMPLATES` in `notifications/templates.py`.
 

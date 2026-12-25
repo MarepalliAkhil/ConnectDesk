@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { PlaybookEditor } from '@/components/deskai/Coaching';
 import { Icon } from '@/components/Icon';
 import { SearchBox } from '@/components/SearchBox';
 import { Button, Card, ErrorNote, PageHeader, PageLoader, Pager, SelectField, SuccessNote, TextField } from '@/components/ui';
@@ -221,7 +222,7 @@ export function SalesSettingsPage() {
   const rules = useQuery({ queryKey: ['sales-rules'], queryFn: () => api<{ results: Rule[] }>('/sales/rules') });
   return (
     <>
-      <PageHeader title="Sales settings" intro="What each outcome does to a lead, and who must not be called." />
+      <PageHeader title="Sales settings" intro="What each outcome does to a lead, who must not be called, and how to answer objections." />
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <Card>
           <h2 className="font-display text-lg font-semibold text-ink">Outcomes</h2>
@@ -231,6 +232,13 @@ export function SalesSettingsPage() {
           {rules.data && <Rules saved={rules.data.results} />}
         </Card>
         <DoNotCall />
+        <Card>
+          <h2 className="font-display text-lg font-semibold text-ink">Objection playbook</h2>
+          <p className="mt-1 text-sm text-muted">
+            After each sales call Desk AI looks for these objections and shows your answer to the rep. It never invents one.
+          </p>
+          <PlaybookEditor />
+        </Card>
       </div>
     </>
   );

@@ -5,6 +5,7 @@ import { Button, CheckboxField, ErrorNote, SelectField, SuccessNote, TextAreaFie
 import { api, ApiError, problemText } from '@/lib/api';
 import { clock, refreshCalls, useCounting, type CallDetail, type Phone } from '@/lib/calls';
 import { refreshDesk } from '@/lib/live';
+import { WrapUpSuggestion } from '../deskai/CallAssist';
 
 /** Counts the wrap-up down; afterwards the next call may come. */
 export function WrapUpClock({ phone, since }: { phone: Phone; since: number }) {
@@ -70,6 +71,11 @@ export function WrapUpForm({ call, phone, onSaved }: { call: CallDetail; phone: 
         {call.talk_seconds ? `, ${clock(call.talk_seconds)}` : ''}
       </p>
       {save.isError && !Object.keys(errors).length && <ErrorNote>{problemText(save.error)}</ErrorNote>}
+      <WrapUpSuggestion
+        call={call.id}
+        known={(key) => phone.dispositions.some((d) => d.key === key)}
+        onUse={(s) => setValues((v) => ({ ...v, disposition: s.disposition, notes: s.notes }))}
+      />
       <SelectField label="Disposition" value={values.disposition} error={errors.disposition} onChange={set('disposition')} required>
         <option value="">What came of it?</option>
         {phone.dispositions.map((d) => (

@@ -52,7 +52,7 @@ describe('shared/product.json', () => {
 describe('policy', () => {
   it('knows every signed-in page, and every route has a page', () => {
     const pages = APP_PAGES.map((p) => p.path);
-    expect(new Set([...pages, '/for-recruiters'])).toEqual(new Set(Object.keys(policy.routes)));
+    expect(new Set([...pages, '/for-recruiters', '/help', '/help/:slug'])).toEqual(new Set(Object.keys(policy.routes)));
   });
 
   it('allows exactly what the file says, for every role and page', () => {
@@ -80,7 +80,7 @@ describe('vercel.json', () => {
     const paths = [
       ...APP_PAGES.map((p) => p.path),
       ...['/login', '/register', '/forgot-password', '/reset-password', '/invite', '/for-recruiters', '/terms', '/privacy'],
-      ...['/contact', '/widget', '/survey'],
+      ...['/contact', '/widget', '/survey', '/help', '/help/router-lights'],
     ];
     for (const path of paths) expect(servesApp(config, path), path).toBe(true);
     expect(servesApp(config, '/nope')).toBe(false);

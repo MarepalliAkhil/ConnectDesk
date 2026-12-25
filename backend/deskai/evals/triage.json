@@ -1,0 +1,365 @@
+{
+ "about": "Triage. Expected category, priority and team, written by a person reading the message ('' category: none fits, it belongs in the triage queue).",
+ "cases": [
+  {
+   "id": "triage-1",
+   "business": "bluekite",
+   "subject": "No internet",
+   "body": "No internet since this morning, the router shows a red light.",
+   "category": "connection",
+   "priority": "high",
+   "team": "Support"
+  },
+  {
+   "id": "triage-2",
+   "business": "bluekite",
+   "subject": "Connection drops",
+   "body": "The connection keeps dropping every hour.",
+   "category": "connection",
+   "priority": "normal",
+   "team": "Support"
+  },
+  {
+   "id": "triage-3",
+   "business": "bluekite",
+   "subject": "URGENT office down",
+   "body": "URGENT: our whole office is offline and we are losing customers.",
+   "category": "connection",
+   "priority": "urgent",
+   "team": "Support"
+  },
+  {
+   "id": "triage-4",
+   "business": "bluekite",
+   "subject": "Wifi signal",
+   "body": "Wi-Fi signal is weak in the bedroom.",
+   "category": "connection",
+   "priority": "normal",
+   "team": "Support"
+  },
+  {
+   "id": "triage-5",
+   "business": "bluekite",
+   "subject": "Slow",
+   "body": "Speed is very slow, only 5 Mbps instead of 100.",
+   "category": "speed",
+   "priority": "normal",
+   "team": "Support"
+  },
+  {
+   "id": "triage-6",
+   "business": "bluekite",
+   "subject": "Buffering",
+   "body": "Videos keep buffering every evening, lag in games too.",
+   "category": "speed",
+   "priority": "normal",
+   "team": "Support"
+  },
+  {
+   "id": "triage-7",
+   "business": "bluekite",
+   "subject": "Double charge",
+   "body": "You charged my card twice this month, I want a refund.",
+   "category": "billing",
+   "priority": "high",
+   "team": "Billing"
+  },
+  {
+   "id": "triage-8",
+   "business": "bluekite",
+   "subject": "Invoice copy",
+   "body": "Please send me a copy of last month's invoice.",
+   "category": "billing",
+   "priority": "normal",
+   "team": "Billing"
+  },
+  {
+   "id": "triage-9",
+   "business": "bluekite",
+   "subject": "GST",
+   "body": "Can you add our GST number to the bill?",
+   "category": "billing",
+   "priority": "normal",
+   "team": "Billing"
+  },
+  {
+   "id": "triage-10",
+   "business": "bluekite",
+   "subject": "Wrong amount",
+   "body": "The amount on my bill is wrong, it is double the usual.",
+   "category": "billing",
+   "priority": "high",
+   "team": "Billing"
+  },
+  {
+   "id": "triage-11",
+   "business": "bluekite",
+   "subject": "Upgrade",
+   "body": "I would like to upgrade to a faster plan.",
+   "category": "plan",
+   "priority": "normal",
+   "team": "Sales"
+  },
+  {
+   "id": "triage-12",
+   "business": "bluekite",
+   "subject": "Price question",
+   "body": "Just wondering about the price of your fibre plans.",
+   "category": "plan",
+   "priority": "low",
+   "team": "Sales"
+  },
+  {
+   "id": "triage-13",
+   "business": "bluekite",
+   "subject": "New connection",
+   "body": "I want a new connection for my shop.",
+   "category": "plan",
+   "priority": "normal",
+   "team": "Sales"
+  },
+  {
+   "id": "triage-14",
+   "business": "bluekite",
+   "subject": "Moving",
+   "body": "We are shifting to a new address in March.",
+   "category": "moving",
+   "priority": "normal",
+   "team": "Support"
+  },
+  {
+   "id": "triage-15",
+   "business": "bluekite",
+   "subject": "Technician",
+   "body": "When is the technician coming for installation?",
+   "category": "moving",
+   "priority": "normal",
+   "team": "Support"
+  },
+  {
+   "id": "triage-16",
+   "business": "bluekite",
+   "subject": "Engineer did not come",
+   "body": "The engineer visit was booked for today and nobody came. Third time!",
+   "category": "moving",
+   "priority": "high",
+   "team": "Support"
+  },
+  {
+   "id": "triage-17",
+   "business": "bluekite",
+   "subject": "Login",
+   "body": "I cannot log in to my account, the OTP never arrives.",
+   "category": "account",
+   "priority": "normal",
+   "team": "Support"
+  },
+  {
+   "id": "triage-18",
+   "business": "bluekite",
+   "subject": "Change email",
+   "body": "Please change my email on the account.",
+   "category": "account",
+   "priority": "normal",
+   "team": "Support"
+  },
+  {
+   "id": "triage-19",
+   "business": "bluekite",
+   "subject": "Password",
+   "body": "Forgot my password.",
+   "category": "account",
+   "priority": "normal",
+   "team": "Support"
+  },
+  {
+   "id": "triage-20",
+   "business": "bluekite",
+   "subject": "Hello",
+   "body": "Please call me back when you can.",
+   "category": "",
+   "priority": "normal",
+   "team": ""
+  },
+  {
+   "id": "triage-21",
+   "business": "marigold",
+   "subject": "Where is my order",
+   "body": "Where is my order? It was dispatched a week ago.",
+   "category": "delivery",
+   "priority": "normal",
+   "team": "Support"
+  },
+  {
+   "id": "triage-22",
+   "business": "marigold",
+   "subject": "Not delivered",
+   "body": "My parcel was not delivered and tracking says delivered.",
+   "category": "delivery",
+   "priority": "high",
+   "team": "Support"
+  },
+  {
+   "id": "triage-23",
+   "business": "marigold",
+   "subject": "Courier",
+   "body": "The courier called but I was out. Can they come again?",
+   "category": "delivery",
+   "priority": "normal",
+   "team": "Support"
+  },
+  {
+   "id": "triage-24",
+   "business": "marigold",
+   "subject": "Broken lid",
+   "body": "The glass lid arrived broken.",
+   "category": "damaged",
+   "priority": "high",
+   "team": "Support"
+  },
+  {
+   "id": "triage-25",
+   "business": "marigold",
+   "subject": "Leaking",
+   "body": "The pressure cooker is leaking steam from the lid.",
+   "category": "damaged",
+   "priority": "high",
+   "team": "Support"
+  },
+  {
+   "id": "triage-26",
+   "business": "marigold",
+   "subject": "Scratched",
+   "body": "The pan has scratches on the base out of the box.",
+   "category": "damaged",
+   "priority": "normal",
+   "team": "Support"
+  },
+  {
+   "id": "triage-27",
+   "business": "marigold",
+   "subject": "Loose handle",
+   "body": "The handle is loose and wobbly. It feels unsafe.",
+   "category": "damaged",
+   "priority": "high",
+   "team": "Support"
+  },
+  {
+   "id": "triage-28",
+   "business": "marigold",
+   "subject": "Return please",
+   "body": "I want to return the kadai, it is too big.",
+   "category": "returns",
+   "priority": "normal",
+   "team": "Support"
+  },
+  {
+   "id": "triage-29",
+   "business": "marigold",
+   "subject": "Exchange",
+   "body": "Can I exchange the pan for a replacement in red?",
+   "category": "returns",
+   "priority": "normal",
+   "team": "Support"
+  },
+  {
+   "id": "triage-30",
+   "business": "marigold",
+   "subject": "Refund",
+   "body": "Where is my refund for the returned set? It has been two weeks.",
+   "category": "billing",
+   "priority": "high",
+   "team": "Billing"
+  },
+  {
+   "id": "triage-31",
+   "business": "marigold",
+   "subject": "Payment failed",
+   "body": "Payment failed but money was debited from my account.",
+   "category": "billing",
+   "priority": "high",
+   "team": "Billing"
+  },
+  {
+   "id": "triage-32",
+   "business": "marigold",
+   "subject": "Coupon",
+   "body": "My discount code did not work at checkout.",
+   "category": "billing",
+   "priority": "normal",
+   "team": "Billing"
+  },
+  {
+   "id": "triage-33",
+   "business": "marigold",
+   "subject": "Invoice GST",
+   "body": "Need an invoice with GST for my order.",
+   "category": "billing",
+   "priority": "normal",
+   "team": "Billing"
+  },
+  {
+   "id": "triage-34",
+   "business": "marigold",
+   "subject": "Bulk",
+   "body": "We need 50 pans for our restaurant. Wholesale price?",
+   "category": "wholesale",
+   "priority": "normal",
+   "team": "Sales"
+  },
+  {
+   "id": "triage-35",
+   "business": "marigold",
+   "subject": "Gifting",
+   "body": "Corporate gifting for 200 employees.",
+   "category": "wholesale",
+   "priority": "normal",
+   "team": "Sales"
+  },
+  {
+   "id": "triage-36",
+   "business": "marigold",
+   "subject": "Cafe",
+   "body": "Do you have a business price for cafes?",
+   "category": "wholesale",
+   "priority": "normal",
+   "team": "Sales"
+  },
+  {
+   "id": "triage-37",
+   "business": "marigold",
+   "subject": "Induction?",
+   "body": "Is this pan suitable for induction?",
+   "category": "product",
+   "priority": "normal",
+   "team": "Support"
+  },
+  {
+   "id": "triage-38",
+   "business": "marigold",
+   "subject": "Dishwasher?",
+   "body": "Is the casserole dishwasher safe?",
+   "category": "product",
+   "priority": "low",
+   "team": "Support"
+  },
+  {
+   "id": "triage-39",
+   "business": "marigold",
+   "subject": "Size",
+   "body": "Which size should I buy for a family of four?",
+   "category": "product",
+   "priority": "normal",
+   "team": "Support"
+  },
+  {
+   "id": "triage-40",
+   "business": "marigold",
+   "subject": "Thanks",
+   "body": "Thank you for the quick delivery!",
+   "category": "delivery",
+   "priority": "low",
+   "team": "Support"
+  }
+ ]
+}

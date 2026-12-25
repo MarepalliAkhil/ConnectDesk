@@ -25,6 +25,9 @@ SAY_RE = re.compile(r"SAY:\s*(.+?)(?:\n|$)")
 ERROR_RE = re.compile(r'"error": "((?:[^"\\]|\\.)*)"')
 SUMMARY_RE = re.compile(r'"summary":\s*"((?:[^"\\]|\\.)*)"')
 WORD_RE = re.compile(r"[a-z0-9]+")
+DESK_RE = re.compile(r"DESK TASK: ([a-z_]+)")
+# Desk AI tasks (deskai/fake_brain.py): task name -> function(text sent) -> JSON text.
+BRAINS: dict = {}
 
 
 def script(*items) -> None:
@@ -88,6 +91,11 @@ class FakeProvider(Provider):
             item.input_tokens = item.input_tokens or usage["input_tokens"]
             item.model = item.model or usage["model"]
             return item
+        system = messages[0].content if messages and messages[0].role == "system" else ""
+        task = DESK_RE.search(system)
+        if task and task.group(1) in BRAINS:
+            text = BRAINS[task.group(1)](text_in)
+            return ChatResult(text=text, output_tokens=estimate_tokens(text), **usage)
         last = messages[-1] if messages else Message("user", "")
         after_tools = last.role == "tool"
         say = SAY_RE.search(text_in)

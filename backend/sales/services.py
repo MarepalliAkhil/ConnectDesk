@@ -116,6 +116,9 @@ def create_lead(user, values: dict, request=None) -> Lead:
         raise ValidationError({"phone": "There is already a lead with this number or email address."})
     values.setdefault("time_zone", teams.desk_settings(org).time_zone)
     lead = Lead.objects.for_org(org).create(**values)
+    from deskai.coaching import rescore
+
+    rescore(lead)
     audit(request, "leads.created", actor=user, target=lead)
     return lead
 
@@ -134,6 +137,9 @@ def update_lead(user, lead: Lead, changes: dict, request=None) -> Lead:
         raise ValidationError({"phone": "Give a phone number or an email address."})
     lead.save()
     meta = {"stage": [before, lead.stage]} if lead.stage != before else {}
+    from deskai.coaching import rescore
+
+    rescore(lead)
     audit(request, "leads.updated", actor=user, target=lead, fields=sorted(changes), **meta)
     return lead
 
@@ -335,6 +341,9 @@ def record_outcome(rep, attempt: Attempt, values: dict, request=None) -> Attempt
             },
             campaign=attempt.campaign,
         )
+    from deskai.coaching import after_outcome
+
+    after_outcome(attempt, rep)
     audit(request, "sales.outcome", actor=rep, target=lead, outcome=outcome, stage=[before, lead.stage])
     return attempt
 
@@ -395,9 +404,12 @@ def waiting_entries(rep, campaign: Campaign, now):
     rows = CampaignLead.objects.for_org(rep.org).filter(
         campaign=campaign, rep=rep, status=EntryStatus.WAITING
     )
-    return rows.filter(Q(next_try_at=None) | Q(next_try_at__lte=now)).select_related(
+    rows = rows.filter(Q(next_try_at=None) | Q(next_try_at__lte=now)).select_related(
         "lead__contact", "lead__org"
     )
+    if campaign.order == "score":  # the hottest leads first (deskai/coaching.py)
+        return rows.order_by("-lead__score", "position", "pk")
+    return rows.order_by("position", "pk")
 
 
 def dial_next(rep, *, now: bool = False, request=None, sim=None) -> Attempt | None:

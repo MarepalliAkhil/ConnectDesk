@@ -2,7 +2,6 @@ import { Suspense, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
 import { RequireRole } from './auth/RequireRole';
-import { AppShell } from './components/AppShell';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { MotionRoot } from './components/motion';
 import { OrgChangedNotice } from './components/OrgChangedNotice';
@@ -14,6 +13,8 @@ import { lazyPage } from './lib/lazyPage';
 import { featureOn } from './lib/product';
 import { useRouteScroll } from './lib/routeScroll';
 
+// The signed-in frame (menu, phone, assistant) is its own file too: public pages never download it.
+const AppShell = lazyPage(() => import('./components/AppShell').then((m) => m.AppShell));
 const HomePage = lazyPage(() => import('./pages/public/HomePage').then((m) => m.HomePage));
 const LoginPage = lazyPage(() => import('./pages/public/LoginPage').then((m) => m.LoginPage));
 const RegisterPage = lazyPage(() => import('./pages/public/RegisterPage').then((m) => m.RegisterPage));
@@ -26,6 +27,8 @@ const PrivacyPage = lazyPage(() => import('./pages/public/LegalPages').then((m) 
 const ContactFormPage = lazyPage(() => import('./pages/public/ContactFormPage').then((m) => m.ContactFormPage));
 const SurveyPage = lazyPage(() => import('./pages/public/SurveyPage').then((m) => m.SurveyPage));
 const WidgetPage = lazyPage(() => import('./pages/public/WidgetPage').then((m) => m.WidgetPage));
+const HelpPage = lazyPage(() => import('./pages/public/HelpPage').then((m) => m.HelpPage));
+const HelpArticlePage = lazyPage(() => import('./pages/public/HelpPage').then((m) => m.HelpArticlePage));
 const NotFoundPage = lazyPage(() => import('./pages/public/NotFoundPage').then((m) => m.NotFoundPage));
 
 const DashboardPage = lazyPage(() => import('./pages/app/DashboardPage').then((m) => m.DashboardPage));
@@ -44,6 +47,13 @@ const CampaignPage = lazyPage(() => import('./pages/app/CampaignPage').then((m) 
 const PerformancePage = lazyPage(() => import('./pages/app/PerformancePage').then((m) => m.PerformancePage));
 const CallSettingsPage = lazyPage(() => import('./pages/settings/CallSettingsPage').then((m) => m.CallSettingsPage));
 const SalesSettingsPage = lazyPage(() => import('./pages/settings/SalesSettingsPage').then((m) => m.SalesSettingsPage));
+const TriagePage = lazyPage(() => import('./pages/app/TriagePage').then((m) => m.TriagePage));
+const KnowledgePage = lazyPage(() => import('./pages/app/KnowledgePage').then((m) => m.KnowledgePage));
+const ArticlePage = lazyPage(() => import('./pages/app/KnowledgePage').then((m) => m.ArticlePage));
+const QualityPage = lazyPage(() => import('./pages/app/QualityPage').then((m) => m.QualityPage));
+const ReviewPage = lazyPage(() => import('./pages/app/QualityPage').then((m) => m.ReviewPage));
+const InsightsPage = lazyPage(() => import('./pages/app/InsightsPage').then((m) => m.InsightsPage));
+const DeskAiSettingsPage = lazyPage(() => import('./pages/settings/DeskAiSettingsPage').then((m) => m.DeskAiSettingsPage));
 const NotesPage = lazyPage(() => import('./pages/app/NotesPage').then((m) => m.NotesPage));
 const MembersPage = lazyPage(() => import('./pages/app/MembersPage').then((m) => m.MembersPage));
 const AuditPage = lazyPage(() => import('./pages/app/AuditPage').then((m) => m.AuditPage));
@@ -72,6 +82,13 @@ export const APP_PAGES: { path: string; page: ReactNode }[] = [
   { path: '/campaigns', page: <CampaignsPage /> },
   { path: '/campaigns/:id', page: <CampaignPage /> },
   { path: '/performance', page: <PerformancePage /> },
+  { path: '/triage', page: <TriagePage /> },
+  { path: '/kb', page: <KnowledgePage /> },
+  { path: '/kb/:id', page: <ArticlePage /> },
+  { path: '/qa', page: <QualityPage /> },
+  { path: '/qa/:id', page: <ReviewPage /> },
+  { path: '/insights', page: <InsightsPage /> },
+  { path: '/settings/ai-desk', page: <DeskAiSettingsPage /> },
   { path: '/settings/calls', page: <CallSettingsPage /> },
   { path: '/settings/sales', page: <SalesSettingsPage /> },
   { path: '/notes', page: <NotesPage /> }, // LaunchPad's example, switched off in shared/product.json
@@ -106,6 +123,8 @@ export function AppRoutes() {
             {featureOn('recruitersPage') && <Route path="/for-recruiters" element={<ForRecruitersPage />} />}
             <Route path="/contact" element={<ContactFormPage />} />
             <Route path="/survey" element={<SurveyPage />} />
+            <Route path="/help" element={<HelpPage />} />
+            <Route path="/help/:slug" element={<HelpArticlePage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="*" element={<NotFoundPage />} />
@@ -119,7 +138,13 @@ export function AppRoutes() {
               </Suspense>
             }
           />
-          <Route element={<AppShell />}>
+          <Route
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <AppShell />
+              </Suspense>
+            }
+          >
             {APP_PAGES.map(({ path, page }) => (
               <Route key={path} path={path} element={<RequireRole route={path}>{page}</RequireRole>} />
             ))}

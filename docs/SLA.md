@@ -47,12 +47,12 @@ Open Monday to Friday, 9 to 6; normal priority (4 hours, 24 hours).
 
 ## Warnings
 
-The tick (`POST /api/internal/tick`, every 15 minutes in production) looks at every open ticket:
+The tick (`POST /api/internal/tick`, every 5 minutes in production, `docs/DEPLOY.md`) looks at every open ticket:
 
 - **Breaching soon**: a warning to the assignee, or to the supervisors when nobody has the ticket.
 - **Breached**: an escalation to the supervisors, or to the admins when there is no supervisor. It ignores quiet hours.
 
-Each goes out once per target, as a bell notification, a live toast and an email, with a line in the audit log. If the deadline moves away, for example because the priority was lowered, the next approach is warned about again. A warning can be up to 15 minutes late, and a short target can go straight to an escalation.
+Each goes out once per target, as a bell notification, a live toast and an email, with a line in the audit log. If the deadline moves away, for example because the priority was lowered, the next approach is warned about again. A warning can be up to one tick (5 minutes) late, and a short target can go straight to an escalation.
 
 On your PC nothing calls the tick. To do it by hand, in `cmd.exe` from `backend` with the environment active:
 

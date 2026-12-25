@@ -2,6 +2,7 @@ import { useDeferredValue, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
+import { LeadScore } from '@/components/deskai/Coaching';
 import { Icon } from '@/components/Icon';
 import { ImportDialog, LeadDialog } from '@/components/sales/LeadForms';
 import { SearchBox } from '@/components/SearchBox';
@@ -70,6 +71,10 @@ export function LeadsPage() {
             ))}
         </SelectField>
         <SearchBox label="Tag" value={get('tag')} onSearch={(tag) => set({ tag })} />
+        <SelectField label="Order" value={get('sort')} onChange={(e) => set({ sort: e.target.value })}>
+          <option value="">Newest first</option>
+          <option value="score">Highest lead score first</option>
+        </SelectField>
       </div>
       {list.isPending && <PageLoader />}
       {list.isError && <ErrorNote onRetry={() => void list.refetch()}>We could not load the leads.</ErrorNote>}
@@ -94,6 +99,14 @@ export function LeadsPage() {
               },
               { label: 'Phone', className: 'whitespace-nowrap tabular-nums', cell: (l) => l.phone },
               { label: 'Stage', cell: (l) => <Badge tone={STAGES[l.stage].tone}>{l.stage_label}</Badge> },
+              {
+                label: 'Score',
+                cell: (l) => (
+                  <span title={l.score_reasons.map((r) => r.text).join(', ')}>
+                    <LeadScore score={l.score} />
+                  </span>
+                ),
+              },
               { label: 'Source', cell: (l) => l.source },
               { label: 'Owner', cell: (l) => l.owner?.name ?? 'Nobody' },
               {

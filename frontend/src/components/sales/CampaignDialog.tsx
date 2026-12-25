@@ -16,10 +16,11 @@ export function CampaignDialog({ campaign, onClose, onDone }: { campaign?: Campa
     window_end: campaign?.window_end ?? '21:00',
   });
   const [active, setActive] = useState(campaign?.active ?? true);
+  const [order, setOrder] = useState<Campaign['order']>(campaign?.order ?? 'added');
   const [reps, setReps] = useState(campaign?.reps.map((r) => r.id) ?? []);
   const save = useMutation({
     mutationFn: () => {
-      const body = { ...values, active, reps };
+      const body = { ...values, active, reps, order };
       return campaign
         ? api<Campaign>(`/campaigns/${campaign.id}`, { method: 'PATCH', body })
         : api<Campaign>('/campaigns', { method: 'POST', body });
@@ -52,6 +53,16 @@ export function CampaignDialog({ campaign, onClose, onDone }: { campaign?: Campa
           <TextField label="Calls until" type="time" {...field('window_end')} />
         </div>
         <p className="-mt-2 text-xs text-muted">In the time zone of each lead. Nobody is called outside these hours.</p>
+        <SelectField
+          label="Order of calls"
+          hint="By lead score: the hottest leads first. The score is worked out again after every outcome."
+          value={order}
+          error={errors.order}
+          onChange={(e) => setOrder(e.target.value as Campaign['order'])}
+        >
+          <option value="added">In the order they were added</option>
+          <option value="score">Highest lead score first</option>
+        </SelectField>
         <TextAreaField
           label="Script"
           hint={`You can use ${(list.data?.placeholders ?? []).map((p) => `{${p}}`).join(', ')}.`}

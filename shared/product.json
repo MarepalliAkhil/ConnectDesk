@@ -3,7 +3,7 @@
   "name": "ConnectDesk",
   "slug": "connectdesk",
   "tagline": "Every customer conversation, in one desk.",
-  "description": "ConnectDesk is a customer support and sales calling platform for small and mid-size businesses: a shared inbox for email, web chat, forms and calls, tickets with response targets, a call centre and a sales dialer (both simulated), and one history for every customer.",
+  "description": "ConnectDesk is a customer support and sales calling platform for small and mid-size businesses: a shared inbox for email, web chat, forms and calls, tickets with response targets, a call centre and a sales dialer (both simulated), Desk AI that suggests while people decide, and one history for every customer.",
   "currency": "INR",
   "highlights": [
     {
@@ -70,6 +70,16 @@
       "icon": "users"
     },
     {
+      "to": "/triage",
+      "label": "Triage",
+      "icon": "layers"
+    },
+    {
+      "to": "/kb",
+      "label": "Knowledge base",
+      "icon": "document"
+    },
+    {
       "to": "/calls",
       "label": "Calls",
       "icon": "phone"
@@ -100,6 +110,16 @@
       "icon": "chart"
     },
     {
+      "to": "/qa",
+      "label": "Quality",
+      "icon": "check"
+    },
+    {
+      "to": "/insights",
+      "label": "Insights",
+      "icon": "sparkle"
+    },
+    {
       "to": "/members",
       "label": "People",
       "icon": "user"
@@ -118,6 +138,11 @@
       "to": "/settings/sales",
       "label": "Sales settings",
       "icon": "wallet"
+    },
+    {
+      "to": "/settings/ai-desk",
+      "label": "Desk AI settings",
+      "icon": "sparkle"
     },
     {
       "to": "/settings/organisation",

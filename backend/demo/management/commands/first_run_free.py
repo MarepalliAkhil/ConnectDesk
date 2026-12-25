@@ -1,7 +1,7 @@
 """python manage.py first_run_free
 
 First start of a free deployment. Run it once from your PC with DATABASE_URL pointing at Neon
-(docs/DEPLOY.md, step 2): it applies every migration and, only with DEMO_MODE=true and only while the
+(docs/DEPLOY.md, step 3): it applies every migration and, only with DEMO_MODE=true and only while the
 database has no accounts, seeds the demo. It never resets anything, so it is safe to run again."""
 
 import os
@@ -26,7 +26,7 @@ class Command(BaseCommand):
                     "Warning: backend/.env is being read. Anything you did not set in this window (for "
                     "example FIELD_ENCRYPTION_KEY) comes from your LOCAL .env, and data encrypted with local "
                     "keys cannot be read by the deployed server. For a deployment, set DJANGO_LOAD_DOTENV=0 "
-                    "and the production values first (docs/DEPLOY.md, step 2)."
+                    "and the production values first (docs/DEPLOY.md, step 3)."
                 )
             )
         if "-pooler." in host:
@@ -49,5 +49,8 @@ class Command(BaseCommand):
         elif User.objects.exists():
             self.stdout.write("The database already has accounts: nothing was seeded or reset.")
         else:
+            self.stdout.write("Adding the demo, one line per part (a few minutes over the internet):")
             call_command("seed_demo", stdout=self.stdout)
-        self.stdout.write(self.style.SUCCESS("First run complete. Next: bootstrap_admin (your own account)."))
+        self.stdout.write(
+            self.style.SUCCESS("First run complete. Next: bootstrap_admin (your account), then deploy_check.")
+        )

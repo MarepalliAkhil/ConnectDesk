@@ -28,6 +28,8 @@ test-results/
 playwright-report/
 coverage/
 screenshots/
+# ...but docs/screenshots holds the project's own screenshots (scripts/screenshots.py)
+!docs/screenshots/
 junit*.xml
 *.log
 

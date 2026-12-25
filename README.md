@@ -2,6 +2,8 @@
 
 Every customer conversation, in one desk: a customer support and sales calling platform for small and mid-size businesses. Email, web chat, contact forms and calls arrive in one inbox; tickets have targets that run in business hours; every customer has one history. The businesses and customers in the demo are fictional, and every phone call is simulated: nothing here dials a number.
 
+Desk AI suggests replies, triage, quality scores and sales tips beside the work. AI suggests, humans decide: nothing is sent or changed until a person confirms it, and it all works with AI switched off.
+
 Django 5.2, PostgreSQL, React 18, Vite, TypeScript and Tailwind. Accounts, organisations, permissions, the audit log, email, notifications and the assistant come ready made.
 
 ## Run it on your PC
@@ -29,7 +31,7 @@ npm run dev
 
 Open http://localhost:5173, choose a demo business and a role on the sign-in page. To see the customer side, open http://localhost:5173/widget (chat) or http://localhost:5173/contact (form) in a second browser window.
 
-If the database was seeded before day 3, run `python manage.py migrate` and `python manage.py seed_demo --reset` once. It replaces demo rows only.
+If the database was seeded before day 4, run `python manage.py migrate` and `python manage.py seed_demo --reset` once. It replaces demo rows only.
 
 The demo accounts are `admin`, `supervisor`, `agent`, `sales_rep` and `viewer` at `demo.example` (Bluekite Broadband), and the same names with `.marigold`, such as `agent.marigold@demo.example` (Marigold Kitchenware). They have no password unless you set `DEMO_PASSWORD` in `backend\.env` before seeding.
 
@@ -45,6 +47,14 @@ Use two browsers, or one normal and one private window.
 2. In the other window sign in as Supervisor, open Wallboard and choose "Simulate incoming call". Pick the keys for Support and start the call.
 3. The agent's phone rings. Accept, hold, transfer or end the call, then choose a disposition.
 4. Sign in as Sales rep and choose "Start calling".
+
+## Try Desk AI
+
+1. As Support agent, open a ticket. The Desk AI panel shows the customer, their mood and three replies; "Insert" only fills your answer box. Prepare a next step and confirm the card.
+2. During a call the softphone shows a running summary; after it, "Use suggestion" fills the wrap-up.
+3. As Supervisor, open Quality to check AI pre-scores, Triage for unsure suggestions, and Insights for today's spike.
+4. As Sales rep, open Leads ordered by score, and a lead's calls for objections and a follow-up draft.
+5. As Admin, open Desk AI settings to switch features off or choose "Rules only".
 
 ## Make it yours
 
@@ -84,6 +94,29 @@ npm test
 npm run build
 ```
 
+## The For recruiters page
+
+Its numbers and pictures are generated, never typed:
+
+```
+cd C:\Users\akhim\Downloads\connectdesk
+backend\.venv\Scripts\activate
+python scripts\quality_report.py
+```
+
+runs both test suites and the evaluations and writes `shared\quality.json` (Postgres running and the demo seeded). With the app running (`runserver` and `npm run dev`):
+
+```
+pip install -r scripts\requirements-screens.txt
+python -m playwright install chromium
+python scripts\screenshots.py
+python scripts\route_check.py
+```
+
+`screenshots.py` signs in as each role and saves the main screens to `frontend\public\screens\` (for the page) and `docs\screenshots\` (all of them, with a README that shows them), in WebP, from demo data only. `route_check.py` opens every page as every role at 1280 and 390 pixels and reports console errors, axe faults and sideways scrolling.
+
+For Lighthouse, `npm run build` then `npm run preview` serves the production build on the same address.
+
 ## More
 
 - `docs\PRODUCT.md`: roles, modules and how things work
@@ -92,6 +125,9 @@ npm run build
 - `docs\SLA.md`: how ticket targets are counted, with examples
 - `docs\PROGRESS.md`: what is done and what is next
 - `docs\ADDING_A_MODULE.md`: add a business module, step by step
-- `docs\DEPLOY.md`: put it online for free (Vercel, Render, Neon)
+- `docs\DEPLOY.md`: put it online for free (Vercel, Render, Neon), and `python manage.py deploy_check`
 - `docs\EMAIL.md`: send real email
-- `docs\AI.md`: the assistant, its limits and its tests
+- `docs\AI.md`: the assistant and Desk AI, the golden rules, their limits and tests
+- `docs\AI_EVALS.md`: measured evaluation results
+- `docs\career\`: a three-minute demo script, a LinkedIn post draft and interview notes
+- `docs\screenshots\`: the main screens, from demo data

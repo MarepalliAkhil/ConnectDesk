@@ -143,8 +143,11 @@ def import_leads(
         ready.append(Lead(org=org, owner=owner, **values))
     report["ready"] = len(ready)
     if commit and ready:
+        from deskai.coaching import rescore
+
         for lead in ready:
             lead.save()
+            rescore(lead)
         if campaign:
             add_leads(campaign, ready)
         report["imported"] = len(ready)

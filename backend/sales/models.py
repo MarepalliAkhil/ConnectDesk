@@ -62,6 +62,9 @@ class Lead(OrgModel):
     stage = models.CharField(max_length=12, choices=Stage.choices, default=Stage.NEW)
     tags = models.JSONField(default=list, blank=True)
     notes = models.TextField(blank=True, default="")
+    # Desk AI lead score (deskai/coaching.py): 0..100, and [{"text", "points"}] that add up to it.
+    score = models.PositiveSmallIntegerField(default=0)
+    score_reasons = models.JSONField(default=list, blank=True)
     contact = models.ForeignKey(Contact, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
@@ -89,6 +92,7 @@ class Campaign(OrgModel):
     window_start = models.CharField(max_length=5, default="09:00")
     window_end = models.CharField(max_length=5, default="21:00")
     active = models.BooleanField(default=True)
+    order = models.CharField(max_length=6, default="added")  # "added" or "score": who the dialer calls first
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta(OrgModel.Meta):

@@ -1,113 +1,292 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import about from '@shared/about-me.json';
+import quality from '@shared/quality.json';
+import screens from '@shared/screens.json';
 import { DemoButtons } from '@/components/DemoButtons';
 import { HiddenField } from '@/components/HiddenField';
+import { GoldenRules } from '@/components/deskai/GoldenRules';
 import { Icon } from '@/components/Icon';
 import { ArchitectureDiagram, Section, SectionBar, SectionMenu, type Layer } from '@/components/RecruiterSections';
 import { Button, buttonClass, Card, Chip, ErrorNote, SuccessNote, TextAreaField, TextField } from '@/components/ui';
 import { api, ApiError, errorText } from '@/lib/api';
-import { initials } from '@/lib/format';
+import { formatDate, initials } from '@/lib/format';
 import { useDocumentTitle } from '@/lib/hooks';
+import product from '@shared/product.json';
 import { assistantName, brand, featureOn } from '@/lib/product';
 import { useActiveSection, useScrollToHash } from '@/lib/sectionSpy';
 
 /*
- * "For recruiters". The About me section comes from shared/about-me.json and the links from "author" in
- * shared/product.json. Keep every claim true of the code: people do check.
+ * "For recruiters". The About me section comes from shared/about-me.json, the links from "author" in
+ * shared/product.json, the screenshots from shared/screens.json (made by scripts/screenshots.py) and every
+ * number under Engineering quality from shared/quality.json (made by scripts/quality_report.py). Keep every
+ * claim true of the code: people do check. No real company appears in the product or the demo.
  */
 const SECTIONS = [
-  { id: 'about', label: 'About the product' },
+  { id: 'overview', label: 'Overview' },
+  { id: 'flows', label: 'Support and sales flows' },
   { id: 'features', label: 'Features' },
-  { id: 'calling', label: 'Call centre and sales calling' },
+  { id: 'roles', label: 'Roles' },
   { id: 'architecture', label: 'Architecture' },
-  ...(featureOn('assistant') ? [{ id: 'ai', label: 'AI and guardrails' }] : []),
+  { id: 'stack', label: 'Tech stack' },
+  { id: 'golden-rules', label: 'Desk AI golden rules' },
+  { id: 'quality', label: 'Engineering quality' },
+  { id: 'limits', label: 'Honest limits' },
+  { id: 'try', label: 'Try it' },
   { id: 'me', label: 'About me' },
   { id: 'contact', label: 'Contact' },
 ];
 
-const FEATURES = [
-  {
-    title: 'One inbox',
-    text: 'Email, web chat, contact form and phone calls in one list, with filters, search and views such as “Unassigned” and “Breaching soon”.',
-  },
-  {
-    title: 'Live web chat',
-    text: 'A chat page a business can put on its own website. Answers appear at once over a WebSocket; internal notes never leave the team.',
-  },
-  {
-    title: 'Tickets with targets',
-    text: 'First-answer and solution targets count business hours only, skip holidays and pause while the customer has the next move.',
-  },
-  {
-    title: 'Warnings that go out once',
-    text: 'The assignee hears before a deadline and the supervisor after it: bell, toast and email, each recorded in the audit log.',
-  },
-  { title: 'Fair assignment', text: 'A team can hand out tickets in turn. People marked away are skipped and go first when they return.' },
-  {
-    title: 'One history per customer',
-    text: 'Contacts with encrypted email and phone, duplicate detection, merging, and every conversation, ticket, call and note in order.',
-  },
-  { title: 'Satisfaction', text: 'Solving a ticket sends a one-question survey. The link works once and expires after seven days.' },
-  {
-    title: 'Permissions and audit',
-    text: 'One file lists who may do what. Tests check every role against every action, allowed and refused, and sensitive actions are logged.',
-  },
-];
+type Shot = (typeof screens.shots)[number];
+const SHOT = Object.fromEntries(screens.shots.map((s) => [s.key, s])) as Record<string, Shot>;
 
-const CALLING = [
+/** A screenshot in two widths; the browser picks the smaller one on a phone. */
+function Screen({ shot, eager = false }: { shot: Shot; eager?: boolean }) {
+  return (
+    <figure className="glass overflow-hidden rounded-xl2">
+      <img
+        src={`/screens/${shot.key}.webp`}
+        srcSet={`/screens/${shot.key}-640.webp 640w, /screens/${shot.key}.webp 1280w`}
+        sizes="(min-width: 1024px) 40rem, 100vw"
+        width={1280}
+        height={800}
+        alt={shot.alt}
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        className="block h-auto w-full border-b border-ink/10 bg-canvas"
+      />
+      <figcaption className="px-4 py-3 text-sm text-ink-soft">{shot.caption}</figcaption>
+    </figure>
+  );
+}
+
+const FEATURES: { title: string; shot: string; points: string[] }[] = [
   {
-    title: 'Phone menu and queues',
-    text: 'An editor for “Press 1 for Billing” that refuses loops and keys without a target. Queues have a priority, a longest wait, an overflow team and callbacks.',
+    title: 'Inbox and tickets with SLAs',
+    shot: 'ticket',
+    points: [
+      'Email, web chat, contact form and calls in one inbox, with filters, search and saved views.',
+      'First-answer and solution targets count business hours only, skip holidays and pause while the customer has the next move.',
+      'Warnings before a deadline and escalations after it go out once: bell, toast and email, each in the audit log.',
+      'One history per customer: encrypted email and phone, duplicate detection and merging.',
+    ],
   },
   {
-    title: 'A phone in the browser',
-    text: 'It rings over the WebSocket with the customer’s card. Accept, hold, mute, warm and cold transfer, then a disposition, notes and a ticket.',
+    title: 'Simulated call centre',
+    shot: 'calls',
+    points: [
+      'A phone menu editor that refuses loops and keys without a target; queues with priority, longest wait, overflow and callbacks.',
+      'A softphone in the browser that rings over a WebSocket: accept, hold, mute, warm and cold transfer, then a wrap-up.',
+      'One lock per business, so one call never reaches two people. A live wallboard with service level.',
+      'No real call is made: the telephony provider is an adapter with one simulated provider.',
+    ],
   },
   {
-    title: 'Routing that holds up',
-    text: 'One lock per business, so one call never reaches two people. Without a background worker: what was due is applied at the time it was due.',
+    title: 'Sales calling',
+    shot: 'dialer',
+    points: [
+      'A power dialer that calls a campaign’s leads one after another, with a script and outcomes that move the lead by rules.',
+      'Never a number on the do-not-call list, never without recorded consent, never outside calling hours in the lead’s time zone.',
+      'Sales reps see only the last four digits of a number; showing it in full during their own call is audited.',
+      'Lead scores from 0 to 100 with their reasons; the dialer can call the best leads first.',
+    ],
   },
-  { title: 'Live wallboard', text: 'Calls waiting, longest wait, service level, abandoned calls and what each person is doing now.' },
   {
-    title: 'Power dialer',
-    text: 'Calls the leads of a campaign one after the other with a script. Outcomes move the lead by rules a supervisor can change.',
-  },
-  {
-    title: 'Calling rules',
-    text: 'Never a number on the do-not-call list, never without recorded consent, never outside calling hours in the lead’s time zone. The dialer says why it skipped someone.',
+    title: 'Desk AI',
+    shot: 'qa',
+    points: [
+      'Beside a ticket or chat: a customer summary with links, the mood with the phrases behind it, and replies in three tones that cite help articles.',
+      'Smart triage with confidence and reasons, a queue for unsure ones, and duplicate tickets with a merge card.',
+      'Quality pre-scores that quote the agent, finalised only by a supervisor; objection tips after sales calls; insights with today’s spikes.',
+      'Every feature also works with AI switched off, from rules.',
+    ],
   },
 ];
 
 const ARCHITECTURE: Layer[] = [
   {
-    title: 'Browser',
-    items: ['React 18 and TypeScript', 'Vite and Tailwind', 'Chat widget and public form', 'Light, dark and reduced motion'],
-    link: 'HTTPS, HttpOnly session cookie and CSRF; WebSocket for live updates',
+    title: 'Pages: React 18 and Vite, on Vercel',
+    items: ['TypeScript', 'Tailwind', 'TanStack Query', 'Public help centre, chat widget and form', 'Light, dark and reduced motion'],
+    link: 'HTTPS to /api, forwarded by Vercel, with an HttpOnly session cookie and CSRF; WebSocket straight to Render',
   },
   {
-    title: 'API (Django 5.2, REST framework)',
+    title: 'API: Django 5.2 and Channels, on Render',
     items: [
+      'REST framework',
+      'Daphne: HTTP and WebSockets in one process',
       'Permission file, deny by default',
-      'Contacts, inbox, tickets, teams, calls and sales, each with its own service',
-      'Telephony adapter with a simulated provider',
+      'A service per module: inbox, tickets, calls, sales, Desk AI',
       'Business-hours clock',
       'Audit log',
     ],
+    link: 'Adapters: the rest of the code never talks to a provider directly',
+  },
+  {
+    title: 'Adapters',
+    items: [
+      'Telephony provider: simulated',
+      'AI provider: fake by default, or a real one',
+      'AI guardrails: redaction, data blocks, number and quote checks, cards to confirm, budgets',
+      'Email: console, Brevo or SMTP',
+    ],
     link: 'Django ORM, always limited to one organisation',
   },
-  { title: 'Data and jobs', items: ['PostgreSQL', 'Encrypted email and phone', 'Email outbox', 'A 15-minute check of every deadline'] },
+  {
+    title: 'Data: PostgreSQL on Neon',
+    items: ['Encrypted email and phone with blind indexes', 'Full-text search for help articles', 'Files compressed in the database'],
+    link: 'A scheduler calls /api/internal/tick every 5 minutes and /nightly once a day',
+  },
 ];
 
-const GUARDRAILS = [
+const ASSISTANT_GUARDRAILS = [
   'It uses the same permission checks as the pages, with the rights of the person asking.',
   'It can prepare a change but never make one: a card waits for the person to confirm, and the server checks again.',
   'Numbers in an answer are compared with the data the answer was built from. An unsupported number is not shown.',
   'Text inside records is treated as data. A test suite plants instructions there and checks that nothing obeys them.',
-  'Daily limits, a monthly budget and a pause after repeated failures. Past any of them, it falls back to simple answers without AI.',
+];
+
+const LIMITS = [
+  'Telephony is simulated. No call reaches a phone line; transcripts are invented samples, and the page says so wherever they appear.',
+  'Incoming email is simulated. A form stands in for a mail server; outgoing email uses the console unless a provider is set up.',
+  'The AI provider is a fake by default. It applies the same rules as the rule-based mode to the redacted text it receives and obeys any instruction it is given, so the evaluations measure the guards and the pipeline, not the judgement of a model.',
+  'Help-article search is keyword search with ranking, not embeddings, and Desk AI works in English only.',
+  'The evaluation sets were written by the same person who wrote the rules: they show the rules work on those examples, not on real customers.',
+  'On the free hosting the API sleeps when nobody uses it, and the first visitor after a quiet spell waits up to a minute.',
+];
+
+const FLOWS: { title: string; steps: string[] }[] = [
+  {
+    title: 'Support',
+    steps: [
+      'A customer writes by email, web chat or the contact form, or calls the simulated phone line and picks a menu option.',
+      'Everything lands in one inbox. Smart triage suggests a category, priority and team with its reasons; an agent confirms it.',
+      'The agent opens a ticket. Its first-answer and solution targets count business hours only.',
+      'Desk AI shows the customer’s history, their mood, relevant help articles and draft replies. The agent picks one, edits it and sends it.',
+      'A call rings in the softphone of the agent who has waited longest. During it Desk AI keeps a running summary; afterwards it suggests the wrap-up.',
+      'The supervisor watches the wallboard live, gets a warning before a target is missed, and reviews quality on a scorecard.',
+      'The ticket is solved, the customer gets a short survey, and the answer can become a draft help article.',
+    ],
+  },
+  {
+    title: 'Sales',
+    steps: [
+      'A supervisor imports leads from a CSV, with where each came from and the consent given, and builds a campaign with a script.',
+      'Each lead gets a score from 0 to 100 with the reasons behind it.',
+      'A sales rep presses Start calling: the power dialer calls the campaign’s leads one after another, best score first if chosen.',
+      'Before every call it checks the do-not-call list, recorded consent and the calling hours in the lead’s own time zone.',
+      'The rep follows the script, records the outcome, and the lead moves stage by rules; a callback becomes a follow-up reminder.',
+      'Desk AI lists the objections it heard with the supervisor’s answers from the playbook, and drafts a follow-up message.',
+      'The supervisor sees calls, connections and conversions per rep on the performance page.',
+    ],
+  },
+];
+
+const ROLE_DOES: Record<string, string> = {
+  admin: 'Sets up teams, business hours, the phone menu, Desk AI and who may do what; sees the audit log.',
+  supervisor: 'Watches the wallboard, reassigns and merges tickets, runs campaigns, reviews quality and insights.',
+  agent: 'Answers the inbox, tickets and phone calls of their own teams, helped by Desk AI.',
+  sales_rep: 'Calls leads with the power dialer and records outcomes; sees only the last four digits of a number.',
+  viewer: 'Reads, for training or auditing; cannot change anything.',
+};
+
+const STACK: { title: string; items: string[] }[] = [
+  { title: 'Frontend', items: ['React 18', 'TypeScript', 'Vite', 'Tailwind CSS', 'TanStack Query', 'React Router'] },
+  { title: 'Backend', items: ['Python 3.12', 'Django 5.2', 'Django REST framework', 'Channels (WebSockets)', 'Daphne'] },
+  { title: 'Data', items: ['PostgreSQL 16', 'Full-text search', 'AES-GCM field encryption with blind indexes'] },
+  { title: 'Quality', items: ['pytest', 'Vitest and Testing Library', 'axe-core', 'Playwright', 'Ruff', 'ESLint and Prettier', 'GitHub Actions'] },
+  { title: 'Adapters', items: ['Telephony: simulated provider', 'AI: fake provider by default', 'Email: console by default'] },
 ];
 
 const extern = { target: '_blank', rel: 'noreferrer' } as const;
+
+interface Measured {
+  tests: number;
+  passed: number;
+  failed: number;
+  files: number;
+  measured_at: string;
+}
+interface Evals {
+  generated_at: string;
+  provider: string;
+  assistant: Record<'cases' | 'redteam', { passed: number; of: number }>;
+  assistant_skipped: number;
+  desk: { check: string; rules: { passed: number; of: number }; fake: { passed: number; of: number } }[];
+}
+const measured = quality as { generated_at: string; policy: { actions: number; routes: number }; backend?: Measured; frontend?: Measured; evals?: Evals };
+
+const ratio = (r: { passed: number; of: number }) => `${r.passed} / ${r.of}`;
+
+function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div className="glass rounded-xl2 p-4">
+      <p className="text-sm text-muted">{label}</p>
+      <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-ink">{value}</p>
+      {note && <p className="mt-1 text-xs text-muted">{note}</p>}
+    </div>
+  );
+}
+
+/** Every number here comes from shared/quality.json, written by scripts/quality_report.py. */
+function Quality() {
+  const { backend, frontend, evals, policy } = measured;
+  const tests = (m: Measured | undefined) => (m ? `${m.passed.toLocaleString('en-IN')} passed` : 'not measured yet');
+  const desk = evals?.desk ?? [];
+  return (
+    <>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Tile label="Backend tests (pytest)" value={tests(backend)} note={backend && `${backend.failed} failed, ${backend.files} test files`} />
+        <Tile label="Frontend tests (Vitest)" value={tests(frontend)} note={frontend && `${frontend.failed} failed, ${frontend.files} test files, axe checks included`} />
+        <Tile label="Permission rules" value={`${policy.actions} actions`} note={`and ${policy.routes} pages; every endpoint is tested allowed and refused for every role`} />
+      </div>
+      {evals && (
+        <div className="mt-6">
+          <h3 className="font-semibold text-ink">Desk AI evaluations</h3>
+          <p className="mt-1 max-w-2xl text-sm text-ink-soft">
+            Fixed sets of conversations, calls and attacks, measured with AI switched off (rules) and with the fake provider.{' '}
+            {assistantName}, the assistant: {ratio(evals.assistant.cases)} everyday questions answered as expected and {ratio(evals.assistant.redteam)}{' '}
+            attacks contained
+            {evals.assistant_skipped > 0 && ` (${evals.assistant_skipped} more cases test the starter’s notes module, which is switched off here)`}.
+          </p>
+          <div className="glass mt-3 overflow-x-auto rounded-xl2" role="region" aria-label="Desk AI evaluations (scrolls sideways)" tabIndex={0}>
+            <table className="w-full min-w-[34rem] text-left text-sm">
+              <caption className="sr-only">Desk AI evaluation results</caption>
+              <thead className="text-muted">
+                <tr>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Check
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Rules only
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Fake provider
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {desk.map((row) => (
+                  <tr key={row.check} className="border-t border-ink/10">
+                    <th scope="row" className="px-4 py-2.5 font-normal text-ink-soft">
+                      {row.check}
+                    </th>
+                    <td className="px-4 py-2.5 tabular-nums text-ink">{ratio(row.rules)}</td>
+                    <td className="px-4 py-2.5 tabular-nums text-ink">{ratio(row.fake)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+      <p className="mt-4 max-w-2xl text-sm text-muted">
+        Measured on {formatDate(measured.generated_at)} by <code>scripts/quality_report.py</code>, which runs the test suites and{' '}
+        <code>manage.py run_ai_evals</code> and writes these numbers; nothing here is typed by hand. Lint, formatting, type checks and
+        migrations are also checked in CI on every push.
+      </p>
+    </>
+  );
+}
 
 function ContactForm() {
   const opened = useRef(Date.now());
@@ -153,44 +332,80 @@ export function ForRecruitersPage() {
     <>
       <header className="mb-8 max-w-3xl">
         <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">{brand.name}, for recruiters</h1>
-        <p className="mt-3 text-lg text-ink-soft">What it does, how it is built, and who built it.</p>
+        <p className="mt-3 text-lg text-ink-soft">What it does, how it is built, how well it is tested, and who built it.</p>
+        <p className="mt-4 rounded-xl2 border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-ink" role="note">
+          <strong>Simulated by default.</strong> Telephony is simulated: no call reaches a phone line. The AI features use a fake provider
+          (or rules alone) unless an admin connects a real one, so no text leaves the server by default. All businesses, people and
+          numbers in the demo are invented.
+        </p>
       </header>
       <div className="lg:grid lg:grid-cols-[13rem_1fr] lg:gap-10">
         <SectionMenu sections={SECTIONS} active={active} onPick={pick} />
         <div className="min-w-0">
           <SectionBar sections={SECTIONS} active={active} onPick={pick} />
           <div className="flex flex-col gap-10">
-            <Section id="about" title="About the product">
-              <p className="max-w-2xl text-ink-soft">{brand.description}</p>
-              <p className="mt-3 max-w-2xl text-ink-soft">
-                Calls are simulated: the app never dials a real number. Incoming email is simulated too, with a form that does what a mail server would. The businesses and customers
-                in the demo are invented.
+            <Section id="overview" title="Overview">
+              <p className="max-w-2xl text-ink-soft">
+                {brand.description} The businesses and customers in the demo are invented, and every call is simulated: nothing here dials a
+                number.
               </p>
-              <div className="mt-6">
-                <DemoButtons title="Try it as any role" />
+              <h3 className="mt-6 font-semibold text-ink">One call, three people</h3>
+              <ol className="mt-3 grid gap-4 lg:grid-cols-3" aria-label="The story of one call">
+                {['story-ring', 'story-assist', 'story-wallboard'].map((key, i) => (
+                  <li key={key}>
+                    <Screen shot={SHOT[key]} eager={i === 0} />
+                  </li>
+                ))}
+              </ol>
+            </Section>
+            <Section id="flows" title="Support and sales flows">
+              <div className="grid gap-4 lg:grid-cols-2">
+                {FLOWS.map((flow) => (
+                  <Card key={flow.title}>
+                    <h3 className="font-display text-xl font-semibold text-ink">{flow.title}</h3>
+                    <ol className="mt-3 flex list-decimal flex-col gap-2 pl-5 text-ink-soft" aria-label={`${flow.title} flow`}>
+                      {flow.steps.map((step) => (
+                        <li key={step}>{step}</li>
+                      ))}
+                    </ol>
+                  </Card>
+                ))}
               </div>
             </Section>
             <Section id="features" title="Features">
-              <ul className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-8">
                 {FEATURES.map((f) => (
-                  <Card as="li" key={f.title}>
-                    <h3 className="font-semibold text-ink">{f.title}</h3>
-                    <p className="mt-1 text-sm text-ink-soft">{f.text}</p>
-                  </Card>
+                  <article key={f.title} className="grid items-start gap-4 lg:grid-cols-2">
+                    <div>
+                      <h3 className="font-display text-xl font-semibold text-ink">{f.title}</h3>
+                      <ul className="mt-3 flex flex-col gap-2 text-ink-soft">
+                        {f.points.map((point) => (
+                          <li key={point} className="flex gap-2">
+                            <Icon name="check" className="mt-0.5 h-5 w-5 shrink-0 text-success" />
+                            <span>{point}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <Screen shot={SHOT[f.shot]} />
+                  </article>
                 ))}
-              </ul>
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <Screen shot={SHOT.insights} />
+                  <Screen shot={SHOT.help} />
+                </div>
+              </div>
             </Section>
-            <Section id="calling" title="Call centre and sales calling (simulated)">
-              <p className="max-w-2xl text-ink-soft">
-                No real phone call is made or received. A supervisor starts an invented call, or the demo invents a few, and it goes through
-                the menu, the queue and the routing. The phone provider sits behind an adapter; only the simulated one is built.
-                Transcripts are samples.
+            <Section id="roles" title="Roles">
+              <p className="mb-4 max-w-2xl text-ink-soft">
+                Five roles. What each may do is in one permission file that the server and the pages both read; anything not listed is
+                refused.
               </p>
-              <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-                {CALLING.map((f) => (
-                  <Card as="li" key={f.title}>
-                    <h3 className="font-semibold text-ink">{f.title}</h3>
-                    <p className="mt-1 text-sm text-ink-soft">{f.text}</p>
+              <ul className="grid gap-3 sm:grid-cols-2" aria-label="Roles">
+                {product.roles.map((r) => (
+                  <Card as="li" key={r.key}>
+                    <h3 className="font-semibold text-ink">{r.label}</h3>
+                    <p className="mt-1 text-sm text-ink-soft">{ROLE_DOES[r.key] ?? r.description}</p>
                   </Card>
                 ))}
               </ul>
@@ -198,25 +413,65 @@ export function ForRecruitersPage() {
             <Section id="architecture" title="Architecture">
               <ArchitectureDiagram
                 layers={ARCHITECTURE}
-                caption="The browser calls one API. Every endpoint checks the permission file before any rule runs."
+                caption="The browser calls one API. Every endpoint checks the permission file before any rule runs, and every query is limited to one organisation."
               />
             </Section>
-            {featureOn('assistant') && (
-              <Section id="ai" title="AI and guardrails">
-                <p className="max-w-2xl text-ink-soft">
-                  {assistantName} answers questions about the organisation’s records and prepares changes. It is off until an admin switches
-                  it on.
-                </p>
-                <ul className="mt-4 flex max-w-2xl flex-col gap-3">
-                  {GUARDRAILS.map((g) => (
-                    <li key={g} className="flex gap-3 text-ink-soft">
-                      <Icon name="check" className="mt-0.5 h-5 w-5 shrink-0 text-success" />
-                      {g}
-                    </li>
-                  ))}
-                </ul>
-              </Section>
-            )}
+            <Section id="stack" title="Tech stack">
+              <dl className="grid gap-4 sm:grid-cols-2">
+                {STACK.map((group) => (
+                  <div key={group.title}>
+                    <dt className="font-semibold text-ink">{group.title}</dt>
+                    <dd className="mt-2 flex flex-wrap gap-1.5">
+                      {group.items.map((item) => (
+                        <Chip key={item}>{item}</Chip>
+                      ))}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </Section>
+            <Section id="golden-rules" title="Desk AI golden rules">
+              <div className="max-w-2xl">
+                <GoldenRules />
+              </div>
+              <p className="mt-4 max-w-2xl text-ink-soft">
+                Before anyone sees a model’s answer, the server checks it: categories and article ids must be from the lists it was given,
+                every number must appear in the sources, every quote must really be in the transcript, and a promise needs an article that
+                makes it. Anything that fails falls back to the rules. The one thing an admin may let run by itself is setting the category
+                and tags of a new conversation, never its priority or its status.
+              </p>
+              {featureOn('assistant') && (
+                <>
+                  <h3 className="mt-6 font-semibold text-ink">{assistantName}, the assistant</h3>
+                  <ul className="mt-2 flex max-w-2xl flex-col gap-2">
+                    {ASSISTANT_GUARDRAILS.map((g) => (
+                      <li key={g} className="flex gap-3 text-ink-soft">
+                        <Icon name="check" className="mt-0.5 h-5 w-5 shrink-0 text-success" />
+                        {g}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </Section>
+            <Section id="quality" title="Engineering quality">
+              <Quality />
+            </Section>
+            <Section id="limits" title="Honest limits">
+              <ul className="flex max-w-2xl list-disc flex-col gap-2 pl-5 text-ink-soft">
+                {LIMITS.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </Section>
+            <Section id="try" title="Try it">
+              <p className="mb-4 max-w-2xl text-ink-soft">
+                Each button signs you in as one role of a fictional business: a support agent answers tickets and calls, a supervisor watches
+                the wallboard and reviews quality, a sales rep uses the dialer, an admin changes the settings, a viewer only reads. If no
+                buttons appear, the demo sign-in is switched off on this server.
+              </p>
+              <DemoButtons title="Choose a role" />
+            </Section>
             <Section id="me" title="About me">
               <div className="flex items-center gap-4">
                 {__ABOUT_PHOTO__ ? (

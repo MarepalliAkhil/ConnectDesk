@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CallPanel } from '@/components/calls/CallPanel';
 import { SampleTranscript, WrapUpClock } from '@/components/calls/WrapUp';
+import { CoachingBox, LeadScore } from '@/components/deskai/Coaching';
 import { Icon } from '@/components/Icon';
 import { FollowUpList } from '@/components/sales/FollowUps';
 import { Bar } from '@/components/sales/ProgressBar';
@@ -89,6 +90,7 @@ function CurrentLead({ dialer, phone, since }: { dialer: Dialer; phone: Phone | 
   const { lead, script, campaign, ended, id } = dialer.attempt!;
   const live = phone?.call?.attempt === id ? phone.call : null;
   const last = phone?.to_wrap_up?.attempt === id ? phone.to_wrap_up : null;
+  const [savedFor, setSavedFor] = useState('');
   return (
     <Card>
       <div className="flex flex-wrap items-center gap-2">
@@ -98,11 +100,15 @@ function CurrentLead({ dialer, phone, since }: { dialer: Dialer; phone: Phone | 
           </Link>
         </h2>
         <Badge tone={STAGES[lead.stage].tone}>{lead.stage_label}</Badge>
+        <LeadScore score={lead.score} />
         {campaign && <span className="text-sm text-muted">{campaign}</span>}
       </div>
       <p className="text-sm text-ink-soft">{[lead.company, lead.source, lead.time_zone].filter(Boolean).join(' · ')}</p>
       <p className="text-xs text-muted">Consent: {lead.consent_source || 'none recorded'}</p>
       {lead.notes && <p className="mt-2 whitespace-pre-line break-words text-sm text-ink-soft">{lead.notes}</p>}
+      {lead.score_reasons.length > 0 && (
+        <p className="mt-2 text-xs text-muted">Score: {lead.score_reasons.map((r) => r.text).join(' · ')}</p>
+      )}
       <div className="mt-4 grid gap-5 md:grid-cols-2">
         <div>
           <h3 className="mb-2 text-sm font-medium text-ink">Script</h3>
@@ -115,7 +121,8 @@ function CurrentLead({ dialer, phone, since }: { dialer: Dialer; phone: Phone | 
           {!live && !ended && <p className="text-sm text-muted">Connecting…</p>}
           {ended && (
             <>
-              <OutcomeForm key={id} attempt={id} />
+              <OutcomeForm key={id} attempt={id} onSaved={() => setSavedFor(id)} />
+              {savedFor === id && <CoachingBox attempt={id} />}
               {phone && <WrapUpClock phone={phone} since={since} />}
               {last && <SampleTranscript lines={last.sample_transcript} />}
             </>

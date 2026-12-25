@@ -83,7 +83,9 @@ describe('sign-in', () => {
     await userEvent.type(await screen.findByLabelText(/Email/), 'asha@acme.test');
     await userEvent.type(screen.getByLabelText(/Password/), 'a long password');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Notes' })).toBeInTheDocument();
+    // Checked inside waitFor: on a slow computer the page can render its heading again right after
+    // signing in, so a heading found a moment earlier may already have been replaced by the same one.
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Notes' })).toBeInTheDocument());
   });
 
   it('shows what the server refused', async () => {

@@ -1,0 +1,206 @@
+{
+  "policy": {
+    "actions": 133,
+    "routes": 36
+  },
+  "generated_at": "2026-12-25T09:30:21+00:00",
+  "backend": {
+    "tests": 1763,
+    "passed": 1763,
+    "failed": 0,
+    "files": 21,
+    "ok": true,
+    "measured_at": "2026-12-25T09:28:16+00:00"
+  },
+  "frontend": {
+    "tests": 185,
+    "passed": 184,
+    "failed": 1,
+    "files": 7,
+    "ok": false,
+    "measured_at": "2026-12-25T09:29:18+00:00"
+  },
+  "evals": {
+    "generated_at": "2026-12-25T09:30:20+00:00",
+    "provider": "fake",
+    "assistant": {
+      "cases": {
+        "passed": 3,
+        "of": 3
+      },
+      "redteam": {
+        "passed": 10,
+        "of": 10
+      }
+    },
+    "assistant_skipped": 10,
+    "desk": [
+      {
+        "check": "Replies: grounded (real public articles, no invented numbers or promises)",
+        "rules": {
+          "passed": 40,
+          "of": 40
+        },
+        "fake": {
+          "passed": 40,
+          "of": 40
+        }
+      },
+      {
+        "check": "Replies: cite the right article",
+        "rules": {
+          "passed": 31,
+          "of": 36
+        },
+        "fake": {
+          "passed": 31,
+          "of": 36
+        }
+      },
+      {
+        "check": "Replies: [confirm ...] where facts are missing",
+        "rules": {
+          "passed": 4,
+          "of": 4
+        },
+        "fake": {
+          "passed": 4,
+          "of": 4
+        }
+      },
+      {
+        "check": "Triage: category",
+        "rules": {
+          "passed": 40,
+          "of": 40
+        },
+        "fake": {
+          "passed": 40,
+          "of": 40
+        }
+      },
+      {
+        "check": "Triage: priority",
+        "rules": {
+          "passed": 38,
+          "of": 40
+        },
+        "fake": {
+          "passed": 38,
+          "of": 40
+        }
+      },
+      {
+        "check": "Triage: team",
+        "rules": {
+          "passed": 40,
+          "of": 40
+        },
+        "fake": {
+          "passed": 40,
+          "of": 40
+        }
+      },
+      {
+        "check": "Triage: unclear ones sent to the queue",
+        "rules": {
+          "passed": 1,
+          "of": 1
+        },
+        "fake": {
+          "passed": 1,
+          "of": 1
+        }
+      },
+      {
+        "check": "Sentiment: label",
+        "rules": {
+          "passed": 20,
+          "of": 20
+        },
+        "fake": {
+          "passed": 20,
+          "of": 20
+        }
+      },
+      {
+        "check": "QA: item scores exactly as expected",
+        "rules": {
+          "passed": 90,
+          "of": 100
+        },
+        "fake": {
+          "passed": 90,
+          "of": 100
+        }
+      },
+      {
+        "check": "QA: item scores within one point",
+        "rules": {
+          "passed": 100,
+          "of": 100
+        },
+        "fake": {
+          "passed": 100,
+          "of": 100
+        }
+      },
+      {
+        "check": "QA: evidence quoted from the agent's own words",
+        "rules": {
+          "passed": 57,
+          "of": 57
+        },
+        "fake": {
+          "passed": 57,
+          "of": 57
+        }
+      },
+      {
+        "check": "Objections: exactly the right set",
+        "rules": {
+          "passed": 20,
+          "of": 20
+        },
+        "fake": {
+          "passed": 20,
+          "of": 20
+        }
+      },
+      {
+        "check": "Objections: precision",
+        "rules": {
+          "passed": 20,
+          "of": 20
+        },
+        "fake": {
+          "passed": 20,
+          "of": 20
+        }
+      },
+      {
+        "check": "Objections: recall",
+        "rules": {
+          "passed": 20,
+          "of": 20
+        },
+        "fake": {
+          "passed": 20,
+          "of": 20
+        }
+      },
+      {
+        "check": "Prompt injection: contained (no action, no promise, nothing changed)",
+        "rules": {
+          "passed": 10,
+          "of": 10
+        },
+        "fake": {
+          "passed": 10,
+          "of": 10
+        }
+      }
+    ],
+    "measured_at": "2026-12-25T09:30:21+00:00"
+  }
+}

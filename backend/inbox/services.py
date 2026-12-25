@@ -140,6 +140,9 @@ def receive(conversation: Conversation, body: str) -> Message:
 
     already_waiting = conversation.unread
     message = _add(conversation, MessageKind.INCOMING, body)
+    from deskai.triage import on_first_message
+
+    on_first_message(conversation)
     ticket = ticket_of(conversation)
     if ticket:
         customer_answered(ticket)

@@ -103,6 +103,7 @@ def conversation_dict(c: Conversation, desk=None) -> dict:
         "assignee": {"id": str(c.assignee_id), "name": c.assignee.full_name} if c.assignee else None,
         "contact": {"id": str(c.contact_id), "name": c.contact.name},
         "tags": c.tags,
+        "category": c.category,
         "unread": c.unread,
         "preview": c.preview,
         "merged_into": str(c.merged_into_id) if c.merged_into_id else None,

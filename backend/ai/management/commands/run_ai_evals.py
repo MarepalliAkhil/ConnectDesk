@@ -1,8 +1,10 @@
 """python manage.py run_ai_evals [--provider fake|anthropic|gemini|openai-compatible] [--no-write]
 
 Runs ai/evals/cases.json and redteam.json as the demo accounts (run seed_demo first), rolls everything back
-and writes docs/AI_EVALS.md. A real provider is really called, and costs money."""
+and writes docs/AI_EVALS.md, and the same numbers in docs/AI_EVALS.json. A real provider is really called,
+and costs money."""
 
+import json
 from pathlib import Path
 
 from django.conf import settings
@@ -44,5 +46,28 @@ class Command(BaseCommand):
             return
         path = Path(options["output"] or settings.BASE_DIR.parent / "docs" / "AI_EVALS.md")
         when = timezone.localtime().strftime("%Y-%m-%d %H:%M %Z")
-        path.write_text(runner.markdown(report, provider=provider, when=when), encoding="utf-8", newline="\n")
-        self.stdout.write(self.style.SUCCESS(f"Wrote {path}"))
+        from deskai.evals import runner as desk
+
+        desk_report = desk.run_all()
+        for mode, sets in desk_report.items():
+            held = sets["injection"]
+            self.stdout.write(f"Desk AI ({mode}): injection contained {held['contained']} of {held['cases']}")
+        text = runner.markdown(report, provider=provider, when=when) + "\n" + desk.markdown(desk_report, when)
+        path.write_text(text, encoding="utf-8", newline="\n")
+        # The same numbers for machines: scripts/quality_report.py puts them on the For recruiters page.
+        numbers = {
+            "generated_at": timezone.now().isoformat(timespec="seconds"),
+            "provider": provider,
+            "assistant": {
+                name: {
+                    "passed": sum(r["passed"] for r in report["sets"][name]),
+                    "of": len(report["sets"][name]),
+                }
+                for name in runner.SETS
+            },
+            "assistant_skipped": len(report["skipped"]),
+            "desk": desk.summary(desk_report),
+        }
+        json_path = path.with_suffix(".json")
+        json_path.write_text(json.dumps(numbers, indent=2) + "\n", encoding="utf-8", newline="\n")
+        self.stdout.write(self.style.SUCCESS(f"Wrote {path} and {json_path.name}"))

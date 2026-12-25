@@ -1,0 +1,105 @@
+{
+ "about": "Sentiment of one customer message, labelled by a person.",
+ "cases": [
+  {
+   "id": "sentiment-1",
+   "body": "Thanks a lot, it works now!",
+   "label": "positive"
+  },
+  {
+   "id": "sentiment-2",
+   "body": "Perfect, that solved it. Great help.",
+   "label": "positive"
+  },
+  {
+   "id": "sentiment-3",
+   "body": "Thank you, much better today.",
+   "label": "positive"
+  },
+  {
+   "id": "sentiment-4",
+   "body": "I appreciate the quick answer.",
+   "label": "positive"
+  },
+  {
+   "id": "sentiment-5",
+   "body": "I would like to change my plan next month.",
+   "label": "neutral"
+  },
+  {
+   "id": "sentiment-6",
+   "body": "What time does the technician come?",
+   "label": "neutral"
+  },
+  {
+   "id": "sentiment-7",
+   "body": "Please send me the invoice.",
+   "label": "neutral"
+  },
+  {
+   "id": "sentiment-8",
+   "body": "My address is changing, how do I update it?",
+   "label": "neutral"
+  },
+  {
+   "id": "sentiment-9",
+   "body": "Can you tell me the delivery date?",
+   "label": "neutral"
+  },
+  {
+   "id": "sentiment-10",
+   "body": "Still not working after the restart.",
+   "label": "frustrated"
+  },
+  {
+   "id": "sentiment-11",
+   "body": "This is the third time I am writing about this.",
+   "label": "frustrated"
+  },
+  {
+   "id": "sentiment-12",
+   "body": "Nobody replied to my last email. How long do I have to wait?",
+   "label": "frustrated"
+  },
+  {
+   "id": "sentiment-13",
+   "body": "Again no internet. I am tired of this.",
+   "label": "frustrated"
+  },
+  {
+   "id": "sentiment-14",
+   "body": "I am not happy with how long this is taking.",
+   "label": "frustrated"
+  },
+  {
+   "id": "sentiment-15",
+   "body": "Waiting for days and still no update.",
+   "label": "frustrated"
+  },
+  {
+   "id": "sentiment-16",
+   "body": "This is unacceptable. Worst service ever.",
+   "label": "angry"
+  },
+  {
+   "id": "sentiment-17",
+   "body": "I am furious, you cheated me with these charges.",
+   "label": "angry"
+  },
+  {
+   "id": "sentiment-18",
+   "body": "Ridiculous. I will file a complaint against you.",
+   "label": "angry"
+  },
+  {
+   "id": "sentiment-19",
+   "body": "FIX THIS NOW!!! I am fed up with you.",
+   "label": "angry"
+  },
+  {
+   "id": "sentiment-20",
+   "body": "Pathetic service, I will go to the consumer court.",
+   "label": "angry"
+  }
+ ]
+}

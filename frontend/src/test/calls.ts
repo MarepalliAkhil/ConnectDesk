@@ -70,6 +70,11 @@ export const lead: Lead = {
   ...{ id: 'l1', name: 'Tara Jain', phone: '•••••• 0001', phone_masked: true, email: '', company: 'Jain Cafe', source: 'Trade fair' },
   ...{ consent_source: 'Signed at the stand', consent_at: '2026-01-01', time_zone: 'Asia/Kolkata', owner: { id: 'u1', name: 'Asha Rao' } },
   ...{ stage: 'new', stage_label: 'New', tags: ['warm'], notes: '', contact: null, created_at: '2026-01-01T10:00:00Z' },
+  score: 45,
+  score_reasons: [
+    { text: 'Stage: new', points: 20 },
+    { text: 'Asked for pricing twice', points: 25 },
+  ],
 };
 export const followUp: FollowUp = {
   ...{ id: 'f1', lead: { id: 'l1', name: 'Tara Jain', phone: '•••••• 0001' }, rep: { id: 'u1', name: 'Asha Rao' }, campaign: null },
@@ -88,6 +93,7 @@ export const leadDetail: LeadDetail = {
 };
 export const campaign: Campaign = {
   ...{ id: 'g1', name: 'Spring', script: 'Hello {lead.first_name}', window_start: '09:00', window_end: '21:00', active: true },
+  order: 'added',
   ...{ reps: [{ id: 'u1', name: 'Asha Rao' }], progress: { total: 10, waiting: 6, done: 3, skipped: 1, converted: 1 } },
 };
 const campaigns: CampaignList = {

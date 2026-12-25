@@ -15,8 +15,10 @@ from contacts.models import Company
 from core import policy, product
 from core.policy import allowed_principals, load_policy
 from core.views import PolicyAPIView
+from deskai.models import QAReview
 from files.storage import save_upload
-from inbox.models import CannedResponse
+from inbox.models import CannedResponse, SavedView
+from kb.services import save_article
 from notes.models import Note
 from notifications.models import EmailOutbox
 from orgs.models import Membership
@@ -171,6 +173,41 @@ ENDPOINTS = [
     E("sales.rules_manage", "put", "/api/sales/rules"),
     E("sales.performance", "get", "/api/sales/performance"),
     E("sales.home", "get", "/api/sales/home"),
+    E("kb.read", "get", "/api/kb"),
+    E("kb.manage", "post", "/api/kb"),
+    E("kb.read", "get", "/api/kb/{article}"),
+    E("kb.manage", "patch", "/api/kb/{article}"),
+    E("kb.suggest", "post", "/api/kb/suggest"),
+    E("deskai.assist", "get", "/api/desk-ai/assist/conversations/{conversation}"),
+    E("deskai.assist", "get", "/api/desk-ai/assist/calls/{call}"),
+    E("deskai.cards", "post", "/api/desk-ai/cards"),
+    E("deskai.cards", "post", "/api/desk-ai/cards/{desk_card}/confirm"),
+    E("deskai.cards", "post", "/api/desk-ai/cards/{desk_card}/cancel"),
+    E("deskai.feedback", "post", "/api/desk-ai/feedback"),
+    E("deskai.settings", "get", "/api/desk-ai/settings"),
+    E("deskai.settings", "put", "/api/desk-ai/settings"),
+    E("triage.read", "get", "/api/triage"),
+    E("triage.read", "get", "/api/triage/{conversation}"),
+    E("triage.decide", "post", "/api/triage/{conversation}"),
+    E("qa.read", "get", "/api/qa/reviews"),
+    E("qa.review", "post", "/api/qa/reviews"),
+    E("qa.read", "get", "/api/qa/reviews/{review}"),
+    E("qa.review", "patch", "/api/qa/reviews/{review}"),
+    E("qa.review", "get", "/api/qa/candidates"),
+    E("qa.review", "get", "/api/qa/dashboard"),
+    E("qa.scorecard", "get", "/api/qa/scorecard"),
+    E("qa.scorecard", "put", "/api/qa/scorecard"),
+    E("coaching.read", "get", "/api/sales/attempts/{attempt}/coaching"),
+    E("coaching.read", "get", "/api/sales/playbook"),
+    E("coaching.playbook", "put", "/api/sales/playbook"),
+    E("insights.read", "get", "/api/insights"),
+    E("inbox.views", "get", "/api/inbox/views"),
+    E("inbox.views", "post", "/api/inbox/views"),
+    E("inbox.views", "patch", "/api/inbox/views/{view}"),
+    E("inbox.views", "delete", "/api/inbox/views/{view}"),
+    E("inbox.views_share", "post", "/api/inbox/views/{view}/share"),
+    E("public.help", "get", "/api/public/help"),
+    E("public.help", "get", "/api/public/help/{article_slug}"),
     E("public.desk", "get", "/api/public/desk"),
     E("public.contact", "post", "/api/public/contact"),
     E("public.chat", "get", "/api/public/chat"),
@@ -203,6 +240,10 @@ DESK_PATHS = tuple(
         "dialer",
         "follow-ups",
         "sales",
+        "kb",
+        "desk-ai",
+        "triage",
+        "qa",
     )
 )
 ABOUT_ONE_RECORD = [e for e in ENDPOINTS if "{" in e.path]
@@ -222,6 +263,9 @@ def world(users, org):
     campaign = Campaign.objects.for_org(org).create(name="Spring")
     call = Call.objects.for_org(org).create(
         provider="simulated", provider_ref="x", direction="outgoing", status="ended", number="90000 55555"
+    )
+    article = save_article(
+        top, None, {"title": "Router lights", "body": "Switch it off.", "status": "published"}
     )
     owed = {"number": "90000 55555", "team": ticket.team, "due_at": timezone.now(), "soon_at": timezone.now()}
     return {
@@ -244,6 +288,13 @@ def world(users, org):
         "invite": invite(fake_request(top), "new.person@test.example", ROLES[-1]).pk,
         "email": EmailOutbox.objects.filter(org=org).first().pk,
         "proposal": create_proposal(top, "add_note", {"title": "x"}, "Add x?").pk,
+        "desk_card": create_proposal(
+            top, "desk_notify_supervisor", {"conversation": str(ticket.conversation_id)}, "Tell?"
+        ).pk,
+        "article": article.pk,
+        "article_slug": article.slug,
+        "review": QAReview.objects.for_org(org).create(call=call, agent=top, items=[]).pk,
+        "view": SavedView.objects.for_org(org).create(owner=top, name="Mine", filters={"view": "mine"}).pk,
     }
 
 
@@ -301,6 +352,15 @@ def test_unknown_actions_are_denied():
         ("system.tick", {"internal"}),
         ("system.nightly", {"internal"}),
         ("auth.register", {"anonymous"}),
+        ("deskai.settings", {"admin"}),
+        ("qa.review", {"admin", "supervisor"}),
+        ("qa.scorecard", {"admin", "supervisor"}),
+        ("insights.read", {"admin", "supervisor"}),
+        ("kb.manage", {"admin", "supervisor"}),
+        ("kb.suggest", {"admin", "supervisor"}),
+        ("coaching.playbook", {"admin", "supervisor"}),
+        ("triage.decide", {"admin", "supervisor", "agent"}),
+        ("inbox.views_share", {"admin", "supervisor"}),
     ],
 )
 def test_sensitive_actions_stay_narrow(action, expected):
@@ -308,8 +368,16 @@ def test_sensitive_actions_stay_narrow(action, expected):
     assert allowed_principals(action) == frozenset(expected)
 
 
+# A person's own saved filters are theirs, not the desk's: a viewer may keep some too.
+PERSONAL = {"inbox.views"}
+
+
 def test_a_viewer_may_change_nothing_of_the_desk():
-    writes = [e for e in ENDPOINTS if e.method != "get" and e.path.startswith(DESK_PATHS)]
+    writes = [
+        e
+        for e in ENDPOINTS
+        if e.method != "get" and e.path.startswith(DESK_PATHS) and e.action not in PERSONAL
+    ]
     assert len(writes) > 20
     for endpoint in writes:
         assert "viewer" not in allowed_principals(endpoint.action), endpoint

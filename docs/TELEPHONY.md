@@ -12,7 +12,7 @@ Every call in ConnectDesk is simulated. Nothing dials a number, no phone rings o
 | `calls/ivr.py` | Checks the phone menu |
 | `calls/records.py` | The line in the inbox and the wrap-up |
 | `calls/wallboard.py` | The supervisor's numbers |
-| `calls/scheduled.py` | The 15-minute job: late callbacks, demo calls |
+| `calls/scheduled.py` | The scheduled job (every 5 minutes): late callbacks, demo calls |
 
 ## How a call goes
 
@@ -32,7 +32,7 @@ Break and offline also mean "away" for tickets that are assigned in turn.
 
 ## No background process
 
-There is no worker. Each time somebody's phone or the wallboard asks (every few seconds) and on every 15-minute job, the engine locks the settings row of the business and applies everything that was due since the last look, in order and at the time it was due. So a caller who gave up at 10:03 is recorded at 10:03, even if the next look is at 10:10. The lock is also why one call never reaches two people.
+There is no worker. Each time somebody's phone or the wallboard asks (every few seconds) and on every run of the scheduled job, the engine locks the settings row of the business and applies everything that was due since the last look, in order and at the time it was due. So a caller who gave up at 10:03 is recorded at 10:03, even if the next look is at 10:10. The lock is also why one call never reaches two people.
 
 The cost: if nobody has the app open, nothing happens on the screen until the next look.
 
@@ -40,7 +40,7 @@ The cost: if nobody has the app open, nothing happens on the screen until the ne
 
 Supervisors and admins choose "Simulate incoming call" on the wallboard, then the caller and the keys. They can also play the caller: press keys, ask for a callback, hang up. "Treat the desk as open" lets you try it in the evening.
 
-Demo mode (Call settings) lets the 15-minute job invent up to three calls during business hours. The job is `POST /api/internal/tick`; `docs/DEPLOY.md` says how to schedule it. On your PC nothing runs it by itself.
+Demo mode (Call settings) lets the scheduled job keep up to three invented calls going during business hours. The job is `POST /api/internal/tick`; `docs/DEPLOY.md` says how to schedule it. On your PC nothing runs it by itself.
 
 Dialled calls are answered about six times in ten. The others are not answered, busy or switched off.
 

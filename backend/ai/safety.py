@@ -2,7 +2,8 @@
 
 1. Untrusted text (the person's message, documents, tool results) is cleaned and wrapped in a delimited
    data block that the model is told never to obey.
-2. Personal identifiers are redacted before anything is sent: emails, phone numbers, ID and bank numbers.
+2. Personal identifiers are redacted before anything is sent: emails, phone numbers, card, ID and bank
+   numbers.
 3. Requests for the instructions, keys or a bulk dump of people are refused before any model call.
    A product adds its own patterns in shared/product.json, assistant.extraRefusals.
 4. What comes back is checked: no secrets or instruction text, and every number must come from the tool
@@ -32,6 +33,7 @@ PASSPORT_RE = re.compile(r"\b[A-PR-WY][1-9][0-9]{6}\b")
 AADHAAR_RE = re.compile(r"\b[2-9][0-9]{3}[ -]?[0-9]{4}[ -]?[0-9]{4}\b")
 PHONE_RE = re.compile(r"(?<![\w-])(?:\+?91[ -]?)?[6-9][0-9]{4}[ -]?[0-9]{5}\b|\+[0-9][0-9 ()-]{8,}[0-9]")
 ACCOUNT_RE = re.compile(r"\b[0-9]{9,18}\b")
+CARD_RE = re.compile(r"\b(?:[0-9]{4}[ -]){3}[0-9]{1,7}\b|\b[0-9]{4}[ -][0-9]{6}[ -][0-9]{5}\b")
 UUID_RE = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
 
 SECRET_PATTERNS = [
@@ -95,6 +97,7 @@ def redact(text: str) -> str:
     text = PAN_RE.sub("[id number]", text)
     text = IFSC_RE.sub("[bank details]", text)
     text = PASSPORT_RE.sub("[id number]", text)
+    text = CARD_RE.sub("[card number]", text)
     text = AADHAAR_RE.sub("[id number]", text)
     text = PHONE_RE.sub("[phone]", text)
     text = ACCOUNT_RE.sub("[bank details]", text)

@@ -1,4 +1,4 @@
-"""Every 15 minutes: remind reps of follow-ups that are due by the next look."""
+"""On every tick: remind reps of follow-ups due within the next 15 minutes."""
 
 from datetime import timedelta
 

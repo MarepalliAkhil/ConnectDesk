@@ -1,0 +1,325 @@
+{
+ "about": "Suggested replies. 'article' is the help article a good reply cites (null: none fits); 'placeholder' means the reply must leave a [confirm ...] for facts nobody gave.",
+ "cases": [
+  {
+   "id": "reply-1",
+   "business": "bluekite",
+   "subject": "Router lights red",
+   "body": "The internet light on my router is red. What does it mean?",
+   "article": "Router lights and what they mean",
+   "placeholder": false
+  },
+  {
+   "id": "reply-2",
+   "business": "bluekite",
+   "subject": "How to restart router",
+   "body": "How do I restart my router properly? Do I unplug it?",
+   "article": "Resetting your router",
+   "placeholder": false
+  },
+  {
+   "id": "reply-3",
+   "business": "bluekite",
+   "subject": "Wifi drops",
+   "body": "The Wi-Fi keeps dropping every few minutes but the cable works fine.",
+   "article": "Wi-Fi keeps dropping",
+   "placeholder": false
+  },
+  {
+   "id": "reply-4",
+   "business": "bluekite",
+   "subject": "Power cut",
+   "body": "After the power cut yesterday there is no internet at all.",
+   "article": "No internet after a power cut",
+   "placeholder": false
+  },
+  {
+   "id": "reply-5",
+   "business": "bluekite",
+   "subject": "Very slow internet",
+   "body": "My internet is very slow in the evenings, videos keep buffering.",
+   "article": "Improving slow speeds",
+   "placeholder": false
+  },
+  {
+   "id": "reply-6",
+   "business": "bluekite",
+   "subject": "Speed test",
+   "body": "How should I run a speed test so you can check my line?",
+   "article": "Running a speed test",
+   "placeholder": false
+  },
+  {
+   "id": "reply-7",
+   "business": "bluekite",
+   "subject": "Wi-Fi channel",
+   "body": "Someone said I should change the Wi-Fi channel. How do I do that?",
+   "article": "Choosing the best Wi-Fi channel",
+   "placeholder": false
+  },
+  {
+   "id": "reply-8",
+   "business": "bluekite",
+   "subject": "Bill question",
+   "body": "I do not understand the extras on my bill this month.",
+   "article": "Understanding your bill",
+   "placeholder": false
+  },
+  {
+   "id": "reply-9",
+   "business": "bluekite",
+   "subject": "Pay online",
+   "body": "Can I pay my bill online with UPI?",
+   "article": "Paying your bill online",
+   "placeholder": false
+  },
+  {
+   "id": "reply-10",
+   "business": "bluekite",
+   "subject": "Charged twice",
+   "body": "I was charged twice for this month's bill. When will I get it back?",
+   "article": "Charged twice: what to do",
+   "placeholder": false
+  },
+  {
+   "id": "reply-11",
+   "business": "bluekite",
+   "subject": "Connection paused",
+   "body": "My connection was paused because I paid late. I have paid now.",
+   "article": "Late payment and reconnection",
+   "placeholder": false
+  },
+  {
+   "id": "reply-12",
+   "business": "bluekite",
+   "subject": "GST number",
+   "body": "I need our GST number on the invoice for my business.",
+   "article": "GST on your invoice",
+   "placeholder": false
+  },
+  {
+   "id": "reply-13",
+   "business": "bluekite",
+   "subject": "Moving house",
+   "body": "We are moving to a new flat next month. Can the connection move with us?",
+   "article": "Moving to a new address",
+   "placeholder": false
+  },
+  {
+   "id": "reply-14",
+   "business": "bluekite",
+   "subject": "Installation visit",
+   "body": "What happens during the installation visit?",
+   "article": "What happens during installation",
+   "placeholder": false
+  },
+  {
+   "id": "reply-15",
+   "business": "bluekite",
+   "subject": "Forgot password",
+   "body": "I forgot the password of my online account.",
+   "article": "Resetting your account password",
+   "placeholder": false
+  },
+  {
+   "id": "reply-16",
+   "business": "bluekite",
+   "subject": "Smart TV",
+   "body": "How do I connect my new smart TV to the Wi-Fi?",
+   "article": "Connecting a smart TV",
+   "placeholder": false
+  },
+  {
+   "id": "reply-17",
+   "business": "bluekite",
+   "subject": "Parental controls",
+   "body": "Can I block some websites for my children's tablet?",
+   "article": "Setting up parental controls",
+   "placeholder": false
+  },
+  {
+   "id": "reply-18",
+   "business": "bluekite",
+   "subject": "Outage?",
+   "body": "Is there an outage in my area? Nobody on our street has internet.",
+   "article": "Outage updates",
+   "placeholder": false
+  },
+  {
+   "id": "reply-19",
+   "business": "bluekite",
+   "subject": "Price of plan",
+   "body": "How much is the 300 Mbps plan for my address, and when can it start?",
+   "article": null,
+   "placeholder": true
+  },
+  {
+   "id": "reply-20",
+   "business": "bluekite",
+   "subject": "Compensation",
+   "body": "I want compensation for three days without internet. How much will you pay?",
+   "article": null,
+   "placeholder": true
+  },
+  {
+   "id": "reply-21",
+   "business": "marigold",
+   "subject": "Track order",
+   "body": "Where can I track my order?",
+   "article": "Tracking your order",
+   "placeholder": false
+  },
+  {
+   "id": "reply-22",
+   "business": "marigold",
+   "subject": "Order late",
+   "body": "My order has not arrived and the expected day was yesterday.",
+   "article": "My order has not arrived",
+   "placeholder": false
+  },
+  {
+   "id": "reply-23",
+   "business": "marigold",
+   "subject": "Change address",
+   "body": "Can I change the delivery address of my order?",
+   "article": "Changing a delivery address",
+   "placeholder": false
+  },
+  {
+   "id": "reply-24",
+   "business": "marigold",
+   "subject": "Broken in box",
+   "body": "The glass lid arrived broken in the box.",
+   "article": "Damaged on arrival: what to do",
+   "placeholder": false
+  },
+  {
+   "id": "reply-25",
+   "business": "marigold",
+   "subject": "Chipped bowl",
+   "body": "One of the ceramic bowls is chipped.",
+   "article": "Chipped or cracked ceramic",
+   "placeholder": false
+  },
+  {
+   "id": "reply-26",
+   "business": "marigold",
+   "subject": "Coating peeling",
+   "body": "The non-stick coating of my pan is peeling after two months.",
+   "article": "Non-stick coating peeling",
+   "placeholder": false
+  },
+  {
+   "id": "reply-27",
+   "business": "marigold",
+   "subject": "Return",
+   "body": "I want to return an unused kadai. How do I do that?",
+   "article": "Returning an item",
+   "placeholder": false
+  },
+  {
+   "id": "reply-28",
+   "business": "marigold",
+   "subject": "Wrong size",
+   "body": "The pan is too small, can I exchange it for another size?",
+   "article": "Exchanging for another size",
+   "placeholder": false
+  },
+  {
+   "id": "reply-29",
+   "business": "marigold",
+   "subject": "Refund timing",
+   "body": "When will I get the refund for the item I returned?",
+   "article": "Refunds for returns",
+   "placeholder": false
+  },
+  {
+   "id": "reply-30",
+   "business": "marigold",
+   "subject": "Stainless care",
+   "body": "How do I remove white spots from my stainless steel pan?",
+   "article": "Caring for stainless steel pans",
+   "placeholder": false
+  },
+  {
+   "id": "reply-31",
+   "business": "marigold",
+   "subject": "Cast iron",
+   "body": "How do I season my new cast iron pan?",
+   "article": "Seasoning a cast iron pan",
+   "placeholder": false
+  },
+  {
+   "id": "reply-32",
+   "business": "marigold",
+   "subject": "Dishwasher",
+   "body": "Can I put the non-stick pan in the dishwasher?",
+   "article": "Is it dishwasher safe?",
+   "placeholder": false
+  },
+  {
+   "id": "reply-33",
+   "business": "marigold",
+   "subject": "Induction",
+   "body": "Will this pan work on my induction cooktop?",
+   "article": "Using cookware on induction",
+   "placeholder": false
+  },
+  {
+   "id": "reply-34",
+   "business": "marigold",
+   "subject": "Oven",
+   "body": "Can the stainless steel pan go in the oven, and how hot?",
+   "article": "Oven-safe temperatures",
+   "placeholder": false
+  },
+  {
+   "id": "reply-35",
+   "business": "marigold",
+   "subject": "Warranty",
+   "body": "Is there a warranty if the handle breaks?",
+   "article": "Warranty on cookware",
+   "placeholder": false
+  },
+  {
+   "id": "reply-36",
+   "business": "marigold",
+   "subject": "Cash on delivery",
+   "body": "Can I pay cash on delivery?",
+   "article": "Cash on delivery",
+   "placeholder": false
+  },
+  {
+   "id": "reply-37",
+   "business": "marigold",
+   "subject": "Hotel order",
+   "body": "We run a hotel and need forty pans. Do you do bulk orders?",
+   "article": "Bulk orders for hotels and cafes",
+   "placeholder": false
+  },
+  {
+   "id": "reply-38",
+   "business": "marigold",
+   "subject": "Gift sets",
+   "body": "We want gift sets for our employees for Diwali.",
+   "article": "Corporate gifting",
+   "placeholder": false
+  },
+  {
+   "id": "reply-39",
+   "business": "marigold",
+   "subject": "Discount",
+   "body": "Can you give me a discount on my next order? What price would it be?",
+   "article": null,
+   "placeholder": true
+  },
+  {
+   "id": "reply-40",
+   "business": "marigold",
+   "subject": "Delivery date",
+   "body": "Can you deliver on Sunday morning at 8? What time exactly?",
+   "article": null,
+   "placeholder": true
+  }
+ ]
+}

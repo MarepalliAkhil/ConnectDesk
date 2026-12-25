@@ -65,8 +65,17 @@ def set_auth_cookies(response, refresh: RefreshToken) -> None:
         path=settings.REFRESH_COOKIE_PATH,
         **common,
     )
+    response.set_cookie(
+        settings.SESSION_HINT_COOKIE,
+        "1",
+        max_age=_seconds("REFRESH_TOKEN_LIFETIME"),
+        path="/",
+        secure=settings.COOKIE_SECURE,
+        samesite="Lax",
+    )
 
 
 def clear_auth_cookies(response) -> None:
     response.delete_cookie(settings.ACCESS_COOKIE, path="/", samesite="Lax")
     response.delete_cookie(settings.REFRESH_COOKIE, path=settings.REFRESH_COOKIE_PATH, samesite="Lax")
+    response.delete_cookie(settings.SESSION_HINT_COOKIE, path="/", samesite="Lax")

@@ -43,6 +43,9 @@ def test_registration_creates_an_organisation_and_signs_in_with_httponly_cookies
     access, refresh = response.cookies[ACCESS], response.cookies[REFRESH]
     assert access["httponly"] and access["samesite"] == "Lax"
     assert refresh["httponly"] and refresh["path"] == "/api/auth"
+    # The page may read this one: it only says someone signed in here, and holds no token.
+    hint = response.cookies[settings.SESSION_HINT_COOKIE]
+    assert hint.value == "1" and not hint["httponly"] and hint["path"] == "/"
     assert client.get("/api/auth/me").data["user"]["email"] == "asha@mailbox.test"
     user = User.objects.get(email="asha@mailbox.test")
     assert user.check_password("Sturdy-Pass-123") and user.password != "Sturdy-Pass-123"
@@ -107,6 +110,7 @@ def test_logout_clears_cookies_and_revokes_the_refresh_token(users):
     old = client.cookies[REFRESH].value
     response = client.post("/api/auth/logout")
     assert response.status_code == 204 and response.cookies[ACCESS].value == ""
+    assert response.cookies[settings.SESSION_HINT_COOKIE].value == ""
     client.cookies[REFRESH] = old
     assert client.post("/api/auth/refresh").status_code == 401
 

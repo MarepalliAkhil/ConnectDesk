@@ -62,7 +62,11 @@ export function PublicLayout() {
       <MenuPanel open={menu.open} label="Menu" panelRef={menu.panelRef} onClose={menu.close}>
         <PhoneMenuLinks onNavigate={() => menu.close(false)} />
       </MenuPanel>
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 focus:outline-none sm:px-6 lg:py-12">
+      <main
+        id="main"
+        tabIndex={-1}
+        className="mx-auto min-h-[100svh] w-full max-w-6xl flex-1 px-4 py-8 focus:outline-none sm:px-6 lg:py-12"
+      >
         <PageTransition id={pathname}>
           <Suspense fallback={<PageLoader />}>
             <Outlet />

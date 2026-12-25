@@ -18,13 +18,17 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--reset", action="store_true", help="Remove the demo data first.")
 
+    def progress(self, business, section, count, seconds):
+        self.stdout.write(f"  {business:<9} {section:<9} {count:>5}  {seconds:5.1f} s")
+        self.stdout.flush()
+
     def handle(self, *args, **options):
         self.stdout.write(f"Database: {connection.settings_dict.get('NAME')}")
         try:
             with transaction.atomic():
                 if options["reset"]:
                     self.stdout.write(f"Removed {delete_demo_data()} demo rows.")
-                counts = seed_demo()
+                counts = seed_demo(progress=self.progress)
         except DemoResetRefused as exc:
             raise CommandError(str(exc)) from exc
         summary = ", ".join(f"{k}: {v}" for k, v in counts.items())

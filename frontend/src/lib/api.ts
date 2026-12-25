@@ -71,6 +71,14 @@ export function getCookie(name: string): string | null {
 
 export const csrfToken = () => getCookie(CSRF_COOKIE) ?? '';
 
+/* Set by the server with the session and readable here; it holds no token. Without it nobody is signed in, so
+ * the page does not ask /api/auth/me (a visitor's browser would log a 401 for that). */
+const SESSION_HINT = `${brand.slug}_session`;
+export const maySignedIn = () => getCookie(SESSION_HINT) === '1';
+export function forgetSessionHint(): void {
+  document.cookie = `${SESSION_HINT}=; Max-Age=0; Path=/; SameSite=Lax`;
+}
+
 let csrfPromise: Promise<void> | null = null;
 export async function ensureCsrf(): Promise<void> {
   if (csrfToken()) return;

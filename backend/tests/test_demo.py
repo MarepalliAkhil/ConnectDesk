@@ -16,7 +16,12 @@ from core.models import AuditLog
 from demo import reset, safety, seed
 from demo.access import BUSINESSES, demo_account_for, demo_email
 from demo.safety import DemoResetRefused, delete_demo_data
+from deskai import demo_seed as desk_demo
+from deskai import insights
+from deskai.models import CallCoaching, Objection, QAReview, Triage
 from inbox.models import CannedResponse, Channel, Conversation
+from kb.models import Article
+from kb.services import public_articles
 from notes.models import Note
 from orgs.models import Membership, Organisation
 from orgs.services import create_organisation, join
@@ -144,7 +149,9 @@ def test_a_demo_from_an_earlier_version_is_taken_over(db):
 def test_the_demo_has_what_the_tour_needs(db):
     counts = seed.seed_demo()
     assert (counts["people"], counts["contacts"], counts["tickets"]) == (10, 40, 45)
-    assert Conversation.everything.count() == 60
+    # Day 2's 60, and Day 4's spike of one problem this morning (deskai/demo_seed.py).
+    assert Conversation.everything.count() == 60 + desk_demo.EXTRA
+    assert Article.everything.count() == counts["kb"] == 50
     assert Call.everything.count() == 200 and Lead.everything.count() == counts["sales"] == 120
     assert Campaign.everything.count() == 2
     assert set(Conversation.everything.values_list("channel", flat=True)) == set(Channel.values)
@@ -165,6 +172,27 @@ def test_the_demo_has_what_the_tour_needs(db):
         assert planned.filter(due_at__lt=now).count() == 3
         assert planned.filter(due_at__gte=now, due_at__lt=end_of_today(org, now)).count() == 3
         assert {r["name"] for r in performance(rep, now, "week")["reps"]} == {rep.full_name}
+        # Desk AI: help articles, triage history and a queue, QA, coaching, insights.
+        assert (
+            public_articles(org).count() >= 20
+            and Article.objects.for_org(org).filter(status="draft").exists()
+        )
+        rows = Triage.objects.for_org(org)
+        assert rows.count() == Conversation.objects.for_org(org).count()
+        assert (
+            rows.filter(status="confirmed").exists()
+            and rows.filter(status="pending", overall__lt=50).exists()
+        )
+        reviews = QAReview.objects.for_org(org)
+        assert reviews.filter(status="final").count() >= 8 and reviews.filter(status="draft").exists()
+        assert (
+            Lead.objects.for_org(org).filter(score__gt=50).exists()
+            and CallCoaching.objects.for_org(org).exists()
+        )
+        assert Objection.objects.for_org(org).count() == 4
+        overview = insights.overview(org)
+        assert overview["emerging"] and overview["deflection"] and overview["acceptance"]
+        assert sum(float(d["cost"]) for d in overview["cost"]) > 0
         # The next ticket carries on after the seeded numbers.
         contact = tickets.first().contact
         made = ticket_from_form(org, name="A B", email=contact.email, subject="Hi there", message="Hello")
@@ -309,3 +337,21 @@ def test_evaluation_cases_match_the_demo_data(db):
     failed = [r for results in report["sets"].values() for r in results if not r["passed"]]
     assert not failed and not report["skipped"]
     assert safety.demo_orgs().count() == len(BUSINESSES)
+
+
+@pytest.mark.django_db
+def test_seeding_is_quick_over_a_remote_database(django_assert_max_num_queries):
+    """The first deployment seeds Neon from a PC: every query is a round trip, so the count is capped."""
+    from io import StringIO
+
+    out = StringIO()
+    with django_assert_max_num_queries(3500):
+        call_command("seed_demo", stdout=out)
+    lines = out.getvalue().splitlines()
+    assert any("bluekite" in ln and "deskai" in ln for ln in lines)  # progress for every section
+    assert Article.objects.for_org(demo_account_for("agent").org).filter(slug="").count() == 0
+    assert public_articles(demo_account_for("agent").org).exists()
+    from kb.search import find
+
+    hits = find(demo_account_for("agent").org, "my router light is red", public_only=True)
+    assert hits and hits[0].article.title == "Router lights and what they mean"  # bulk index works

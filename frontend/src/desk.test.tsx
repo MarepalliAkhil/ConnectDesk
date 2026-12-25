@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { advance, duration } from './lib/sla';
 import { expectAccessible, openApp, user } from './test/app';
-import { conversation, conversationDetail, list, sla, ticketDetail } from './test/desk';
+import { DESK_ANSWERS, conversation, conversationDetail, list, sla, ticketDetail } from './test/desk';
 
 const width = (px: number) => Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: px });
 beforeEach(() => width(1280));
@@ -193,7 +193,7 @@ describe('contacts and settings', () => {
   });
 
   it('saves only the section that was changed', async () => {
-    const { calls } = openApp('/settings/desk', user('admin'), { 'PUT /desk/settings': {} });
+    const { calls } = openApp('/settings/desk', user('admin'), { 'PUT /desk/settings': DESK_ANSWERS['GET /desk/settings'] });
     fireEvent.click(await screen.findByLabelText('Saturday'));
     await userEvent.click(screen.getByRole('button', { name: 'Save business hours' }));
     const body = calls.find((c) => c.key === 'PUT /desk/settings')!.body as Record<string, unknown>;

@@ -1,9 +1,9 @@
-import { animate, motion, MotionConfig, useAnimationControls } from 'framer-motion';
+import { LazyMotion, m, MotionConfig, useAnimationControls } from 'framer-motion';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useStill } from '@/lib/appearance';
 
 /*
- * All animation lives here (framer-motion):
+ * All animation lives here (framer-motion, loaded after the first paint through LazyMotion):
  * - transform and opacity only; short (150-400 ms); nothing large and blurred moves continuously;
  * - with "Reduce motion" (Profile) or the OS setting, everything renders in its final state at once.
  */
@@ -11,8 +11,15 @@ import { useStill } from '@/lib/appearance';
 /** App-wide: framer-motion follows the same switch as the CSS (`html.still`). */
 export function MotionRoot({ children }: { children: ReactNode }) {
   const still = useStill();
-  return <MotionConfig reducedMotion={still ? 'always' : 'never'}>{children}</MotionConfig>;
+  return (
+    <LazyMotion features={loadFeatures} strict>
+      <MotionConfig reducedMotion={still ? 'always' : 'never'}>{children}</MotionConfig>
+    </LazyMotion>
+  );
 }
+
+// The animation engine is its own file, fetched after the first paint: a page shows before it arrives.
+const loadFeatures = () => import('./motionFeatures').then((module) => module.default);
 
 /** Fade and slight slide when the route changes (the page is not remounted). */
 export function PageTransition({ id, children }: { id: string; children: ReactNode }) {
@@ -27,7 +34,7 @@ export function PageTransition({ id, children }: { id: string; children: ReactNo
     if (still) return;
     void controls.start({ opacity: [0, 1], y: [8, 0], transition: { duration: 0.24, ease: 'easeOut' } });
   }, [id, still, controls]);
-  return <motion.div animate={controls}>{children}</motion.div>;
+  return <m.div animate={controls}>{children}</m.div>;
 }
 
 const canObserve = () => typeof window !== 'undefined' && 'IntersectionObserver' in window;
@@ -69,7 +76,7 @@ export function Reveal({
   as?: 'div' | 'li' | 'section';
 }) {
   const still = useStill();
-  const Tag = motion[as];
+  const Tag = m[as];
   if (still || !canObserve()) {
     const Plain = as;
     return <Plain className={className}>{children}</Plain>;
@@ -101,12 +108,18 @@ export function CountUp({ value }: { value: number | string }) {
       return;
     }
     if (!seen) return;
-    const run = animate(0, target, {
-      duration: Math.min(1.2, 0.4 + Math.log10(Math.abs(target) + 1) * 0.3),
-      ease: 'easeOut',
-      onUpdate: (v) => setShown(Number.isInteger(target) ? Math.round(v) : Math.round(v * 10) / 10),
-    });
-    return () => run.stop();
+    // A short ease-out count, drawn with the browser's own frames.
+    const duration = Math.min(1.2, 0.4 + Math.log10(Math.abs(target) + 1) * 0.3) * 1000;
+    const started = performance.now();
+    let frame = 0;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - started) / duration);
+      const v = target * (1 - (1 - t) ** 3);
+      setShown(Number.isInteger(target) ? Math.round(v) : Math.round(v * 10) / 10);
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
   }, [target, seen, still]);
 
   if (target === null) return <span ref={ref}>{value}</span>;
@@ -133,7 +146,7 @@ export function WhenVisible({ children, className }: { children: ReactNode; clas
 export function ModalBackdrop({ onClick }: { onClick: () => void }) {
   const still = useStill();
   return (
-    <motion.div
+    <m.div
       className="absolute inset-0 bg-night/60"
       aria-hidden="true"
       onClick={onClick}
@@ -160,13 +173,13 @@ export function ModalPanel({
   const still = useStill();
   const start = from === 'right' ? { opacity: 0, x: 24 } : from === 'bottom' ? { opacity: 0, y: 24 } : { opacity: 0, scale: 0.96 };
   return (
-    <motion.div
+    <m.div
       className={className}
       initial={still ? false : start}
       animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 }

@@ -50,6 +50,7 @@ class Conversation(OrgModel):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
     tags = models.JSONField(default=list, blank=True)
+    category = models.CharField(max_length=40, blank=True, default="")  # set by triage, with a person
     unread = models.BooleanField(default=False)
     # In the subject of every email, so an answer finds its way back here.
     thread_token = models.CharField(max_length=32, unique=True, default=new_thread_token)
@@ -130,3 +131,17 @@ class CannedResponse(OrgModel):
     class Meta(OrgModel.Meta):
         ordering = ["title"]
         constraints = [models.UniqueConstraint(fields=["org", "title"], name="uniq_canned_title")]
+
+
+class SavedView(OrgModel):
+    """A person's own filters of the inbox, with a name. Shared with a team, its members see it too."""
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    name = models.CharField(max_length=60)
+    filters = models.JSONField(default=dict)
+    pinned = models.BooleanField(default=False)
+    team = models.ForeignKey(Team, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta(OrgModel.Meta):
+        ordering = ["-pinned", "name"]

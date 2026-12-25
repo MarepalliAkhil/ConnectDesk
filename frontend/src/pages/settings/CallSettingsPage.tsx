@@ -71,7 +71,7 @@ function Rules({ settings, readOnly }: { settings: CallSettings; readOnly: boole
           </SelectField>
           <CheckboxField
             label="Demo mode: invent a few calls during business hours"
-            hint="Up to three every 15 minutes, made by the scheduled job (docs/TELEPHONY.md)."
+            hint="Up to three at a time, made by the scheduled job (docs/TELEPHONY.md)."
             checked={values.auto_calls}
             onChange={(e) => setValues({ ...values, auto_calls: e.target.checked })}
           />

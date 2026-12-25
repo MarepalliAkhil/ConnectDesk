@@ -46,7 +46,7 @@ These are the rules of this app, not legal advice. It does not check any officia
 
 ## Follow-ups
 
-A planned call has a time, a priority and a note. The Today list shows what is due before midnight, by time and then priority, with overdue calls marked. The rep is reminded once, by bell, toast and email, up to 15 minutes ahead. Moving a call allows one more reminder. The reminder needs the 15-minute job.
+A planned call has a time, a priority and a note. The Today list shows what is due before midnight, by time and then priority, with overdue calls marked. The rep is reminded once, by bell, toast and email, up to 15 minutes ahead. Moving a call allows one more reminder. The reminder needs the scheduled job (every 5 minutes, `docs/DEPLOY.md`).
 
 A follow-up counts as on time when it is done within 30 minutes of its time.
 

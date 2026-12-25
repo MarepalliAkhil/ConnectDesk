@@ -184,6 +184,8 @@ INSTALLED_APPS = [
     "tickets",
     "calls",
     "sales",
+    "kb",
+    "deskai",
     "notes",  # LaunchPad's example, switched off in shared/product.json; the starter's tests use it
 ]
 
@@ -240,6 +242,9 @@ COOKIE_SECURE = True if PRODUCTION else env_bool("COOKIE_SECURE", not DEBUG)
 # Named after the product, so several products on localhost never overwrite each other's session.
 ACCESS_COOKIE = f"{SLUG}_access"
 REFRESH_COOKIE = f"{SLUG}_refresh"
+# Readable by the page and holding no secret: "someone may be signed in here". Without it the page does not
+# ask /api/auth/me at all, so a visitor's browser logs no 401.
+SESSION_HINT_COOKIE = f"{SLUG}_session"
 CSRF_COOKIE_NAME = f"{SLUG}_csrf"
 REFRESH_COOKIE_PATH = "/api/auth"
 CSRF_COOKIE_SECURE = COOKIE_SECURE
@@ -287,6 +292,7 @@ REST_FRAMEWORK = {
         "public_chat_start": env("THROTTLE_PUBLIC_CHAT_START", "10/hour"),
         "public_chat_message": env("THROTTLE_PUBLIC_CHAT_MESSAGE", "20/min"),
         "public_survey": env("THROTTLE_PUBLIC_SURVEY", "30/hour"),
+        "public_help": env("THROTTLE_PUBLIC_HELP", "120/min"),
         "receive_email": env("THROTTLE_RECEIVE_EMAIL", "60/hour"),
     },
     "NUM_PROXIES": env_int("NUM_PROXIES", 0),

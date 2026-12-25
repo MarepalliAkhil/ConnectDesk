@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, getCurrentOrg, onSessionExpired, setCurrentOrg, tellOrgChanged } from '@/lib/api';
+import { api, ApiError, forgetSessionHint, getCurrentOrg, maySignedIn, onSessionExpired, setCurrentOrg, tellOrgChanged } from '@/lib/api';
 import type { User } from '@/lib/types';
 
 export interface AuthValue {
@@ -19,6 +19,7 @@ export interface AuthValue {
 export const AuthContext = createContext<AuthValue | null>(null);
 
 async function fetchMe(): Promise<User | null> {
+  if (!maySignedIn()) return null;
   try {
     const { user } = await api<{ user: User }>('/auth/me');
     const shown = getCurrentOrg();
@@ -26,7 +27,10 @@ async function fetchMe(): Promise<User | null> {
     else setCurrentOrg(user.org.id);
     return user;
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) return null;
+    if (error instanceof ApiError && error.status === 401) {
+      forgetSessionHint(); // the session ended: do not ask again on every page
+      return null;
+    }
     throw error;
   }
 }
@@ -61,6 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           await api('/auth/logout', { method: 'POST' });
         } finally {
+          forgetSessionHint();
           setSignedOut(true);
           start(null);
         }
@@ -75,6 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       onSessionExpired(() => {
         if (!client.getQueryData(['me'])) return;
         setExpired(true);
+        forgetSessionHint();
         setCurrentOrg('');
         client.setQueryData(['me'], null);
         client.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });

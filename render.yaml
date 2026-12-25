@@ -1,4 +1,4 @@
-# Render Blueprint: one free web service for the API (docs/DEPLOY.md, step 3).
+# Render Blueprint: one free web service for the API (docs/DEPLOY.md, step 4).
 # Values marked `sync: false` are asked for once and never stored in git.
 services:
   - type: web

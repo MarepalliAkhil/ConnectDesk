@@ -85,6 +85,8 @@ def lead_dict(lead: Lead, viewer) -> dict:
         "stage_label": lead.get_stage_display(),
         "tags": lead.tags,
         "notes": lead.notes,
+        "score": lead.score,
+        "score_reasons": lead.score_reasons,
         "contact": str(lead.contact_id) if lead.contact_id else None,
         "created_at": lead.created_at.isoformat(),
     }
@@ -133,7 +135,7 @@ def get_campaign(user, pk) -> Campaign:
 
 
 class LeadListView(PolicyAPIView):
-    """?stage &tag &source &owner=<id>|me|none &q"""
+    """?stage &tag &source &owner=<id>|me|none &q &sort=score (highest lead score first)"""
 
     policy_actions = {"GET": "leads.read", "POST": "leads.create"}
 
@@ -155,6 +157,8 @@ class LeadListView(PolicyAPIView):
             if len(phone_key(q)) >= 7:
                 found |= Q(phone_bidx=phone_index(q))
             rows = rows.filter(found)
+        if params.get("sort") == "score":
+            rows = rows.order_by("-score", "-created_at")
         return paginate(self, request, rows, lambda lead: lead_dict(lead, user))
 
     def post(self, request):
@@ -255,6 +259,7 @@ class CampaignSerializer(serializers.Serializer):
     window_start = ClockField(required=False)
     window_end = ClockField(required=False)
     active = serializers.BooleanField(required=False)
+    order = serializers.ChoiceField(choices=["added", "score"], required=False)
     reps = serializers.ListField(child=serializers.UUIDField(), required=False, max_length=100)
     leads = serializers.ListField(child=serializers.UUIDField(), required=False, max_length=2000)
 
@@ -287,6 +292,7 @@ def campaign_dict(c: Campaign, counts: dict) -> dict:
         "window_start": c.window_start,
         "window_end": c.window_end,
         "active": c.active,
+        "order": c.order,
         "reps": [{"id": str(r.user_id), "name": r.user.full_name} for r in c.reps.select_related("user")],
         "progress": counts.get(c.pk, NOTHING),
     }

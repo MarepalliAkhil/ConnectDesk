@@ -26,6 +26,13 @@
     "/performance": { "roles": ["admin", "supervisor", "sales_rep", "viewer"] },
     "/settings/calls": { "roles": ["admin", "supervisor"] },
     "/settings/sales": { "roles": ["admin", "supervisor"] },
+    "/kb": { "roles": ["authenticated"] },
+    "/kb/:id": { "roles": ["authenticated"] },
+    "/triage": { "roles": ["admin", "supervisor", "agent", "viewer"] },
+    "/qa": { "roles": ["admin", "supervisor", "agent", "sales_rep"] },
+    "/qa/:id": { "roles": ["admin", "supervisor", "agent", "sales_rep"] },
+    "/insights": { "roles": ["admin", "supervisor"] },
+    "/settings/ai-desk": { "roles": ["admin"] },
     "/settings/desk": { "roles": ["admin", "supervisor"] },
     "/notes": { "roles": ["authenticated"], "feature": "notes" },
     "/members": { "roles": ["admin", "supervisor"] },
@@ -35,6 +42,8 @@
     "/email-log": { "roles": ["admin"] },
     "/notifications": { "roles": ["authenticated"] },
     "/profile": { "roles": ["authenticated"] },
+    "/help": { "roles": ["any"] },
+    "/help/:slug": { "roles": ["any"] },
     "/for-recruiters": { "roles": ["any"], "feature": "recruitersPage" }
   },
   "actions": {
@@ -160,9 +169,29 @@
     "sales.performance": { "roles": ["admin", "supervisor", "sales_rep", "viewer"], "description": "Rep performance (whose: scope sales.all_reps)" },
     "sales.home": { "roles": ["authenticated"], "description": "What sales calling adds to my home page" },
 
+    "kb.read": { "roles": ["authenticated"], "description": "Read knowledge base articles (drafts: editors only)" },
+    "kb.manage": { "roles": ["admin", "supervisor"], "description": "Write, change and publish articles" },
+    "kb.suggest": { "roles": ["admin", "supervisor"], "description": "Card: draft an article from a solved ticket" },
+
+    "deskai.assist": { "roles": ["admin", "supervisor", "agent", "sales_rep"], "description": "Agent assist on a conversation or call: summary, sentiment, replies, next steps (suggestions only)" },
+    "deskai.cards": { "roles": ["admin", "supervisor", "agent", "sales_rep"], "description": "Prepare, confirm or cancel my own Desk AI cards. Confirming checks the action's own permission again" },
+    "deskai.feedback": { "roles": ["admin", "supervisor", "agent", "sales_rep"], "description": "Say what I did with a suggestion (for acceptance rates)" },
+    "deskai.settings": { "roles": ["admin"], "description": "Desk AI switches, provider, thresholds and categories (audited)" },
+    "triage.read": { "roles": ["admin", "supervisor", "agent", "viewer"], "description": "Triage suggestions and the triage queue" },
+    "triage.decide": { "roles": ["admin", "supervisor", "agent"], "description": "Confirm or dismiss a triage suggestion" },
+    "qa.read": { "roles": ["admin", "supervisor", "agent", "sales_rep"], "description": "Quality reviews (whose: scope qa.all; others see their own final ones)" },
+    "qa.review": { "roles": ["admin", "supervisor"], "description": "Pre-score, edit and finalise quality reviews; the QA dashboard" },
+    "qa.scorecard": { "roles": ["admin", "supervisor"], "description": "Read and change the QA scorecard" },
+    "coaching.read": { "roles": ["admin", "supervisor", "sales_rep"], "description": "Objections and follow-up drafts of sales calls (whose: scope sales.all_reps); the playbook" },
+    "coaching.playbook": { "roles": ["admin", "supervisor"], "description": "Change the objection playbook" },
+    "insights.read": { "roles": ["admin", "supervisor"], "description": "Desk AI insights: contact reasons, spikes, deflection, acceptance, cost" },
+    "inbox.views": { "roles": ["authenticated"], "description": "My saved inbox views: list, save, rename, pin, delete" },
+    "inbox.views_share": { "roles": ["admin", "supervisor"], "description": "Share my saved view with a team" },
+
     "public.desk": { "roles": ["any"], "description": "The name and teams a public form shows" },
     "public.contact": { "roles": ["any"], "description": "Send the public contact form (rate limited, anti-spam)" },
     "public.chat": { "roles": ["any"], "description": "Start and continue a web chat (rate limited, anti-spam)" },
+    "public.help": { "roles": ["any"], "description": "The public help centre: published public articles" },
     "public.survey": { "roles": ["any"], "description": "Answer a satisfaction survey with its single-use link" },
 
     "notes.read": { "roles": ["authenticated"], "feature": "notes", "description": "Read the organisation's notes" },
@@ -173,6 +202,7 @@
   "scopes": {
     "desk.all_teams": { "roles": ["admin", "supervisor", "viewer"], "description": "See the tickets and conversations of every team. Everyone else sees only their own teams' and what is assigned to them" },
     "phones.full": { "roles": ["admin", "supervisor", "agent", "viewer"], "description": "See whole phone numbers in lists. Everyone else sees the last four digits" },
+    "qa.all": { "roles": ["admin", "supervisor"], "description": "See every quality review, drafts too. Everyone else sees their own final ones" },
     "sales.all_reps": { "roles": ["admin", "supervisor", "viewer"], "description": "See every rep's leads, follow-ups and performance. Everyone else sees only their own" }
   }
 }

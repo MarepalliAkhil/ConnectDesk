@@ -5,6 +5,7 @@ only create rows in `ctx.org`, and a second run must change nothing. `ctx.users`
 account."""
 
 import os
+import time
 from collections import Counter
 from dataclasses import dataclass
 
@@ -78,14 +79,22 @@ def _people(org, business: str) -> dict:
 
 
 @transaction.atomic
-def seed_demo() -> dict:
+def seed_demo(progress=None) -> dict:
+    """`progress(business, section, count, seconds)` is told after each section, for the command's output."""
     out: Counter = Counter()
     for business in BUSINESSES:
+        started = time.monotonic()
         org = _organisation(business)
         ctx = DemoContext(org=org, users=_people(org, business), business=business)
         out["people"] += len(ctx.users)
+        if progress:
+            progress(business, "people", len(ctx.users), time.monotonic() - started)
         for label, seed in module_hooks("demo_seed", "seed"):
-            out[label] += seed(ctx)
+            started = time.monotonic()
+            made = seed(ctx)
+            out[label] += made
+            if progress:
+                progress(business, label, made, time.monotonic() - started)
     return dict(out)
 
 

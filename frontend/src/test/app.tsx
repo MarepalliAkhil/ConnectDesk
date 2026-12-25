@@ -11,6 +11,7 @@ import { brand } from '@/lib/product';
 import type { User } from '@/lib/types';
 import { CALL_ANSWERS } from './calls';
 import { DESK_ANSWERS } from './desk';
+import { DESKAI_ANSWERS } from './deskai';
 
 /** Helpers for whole-app tests: a fake API answered from a table, and an accessibility check. */
 export const user = (role: string, extra: Partial<User> = {}): User => ({
@@ -30,6 +31,7 @@ const none = { count: 0, next: null, previous: null, results: [] };
 const consent = { accepted: false, version: '1', accepted_at: null, notice: 'Uses an AI service.' };
 const DEFAULTS: Record<string, unknown> = {
   ...DESK_ANSWERS,
+  ...DESKAI_ANSWERS,
   ...CALL_ANSWERS,
   'GET /notifications': { ...none, unread_count: 0, held_count: 0 },
   'POST /realtime/ticket': { ticket: 't' },
@@ -67,6 +69,8 @@ export function openApp(path: string, me: User | null, answers: Record<string, A
   const calls: Call[] = [];
   let current = me;
   document.cookie = `${brand.slug}_csrf=token`;
+  // What the server sets with a session; signIn() in the tests answers like the server, so set it here too.
+  document.cookie = me ? `${brand.slug}_session=1` : `${brand.slug}_session=; Max-Age=0`;
   setCurrentOrg('');
   const table: Record<string, Answer> = {
     ...DEFAULTS,

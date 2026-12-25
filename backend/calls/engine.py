@@ -5,7 +5,7 @@ Opening it locks the organisation's call settings, so two requests can never giv
 two calls to one person. It then catches up with the clock (`advance`): there is no background process, so
 whatever was due since the last look (a caller who gave up, a wrap-up that ended, a queue that overflowed)
 is applied now, in order and at the time it was due. The softphone and the wallboard look every few seconds
-and the tick every 15 minutes, and the records come out the same either way.
+and the scheduled tick, and the records come out the same either way.
 
 The engine never knows who carries the calls: see providers/base.py."""
 

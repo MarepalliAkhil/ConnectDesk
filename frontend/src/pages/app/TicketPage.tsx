@@ -4,6 +4,9 @@ import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { CustomerCard } from '@/components/CustomerCard';
+import { AssistPanel } from '@/components/deskai/AssistPanel';
+import { DeskCardView } from '@/components/deskai/DeskCardView';
+import { TriageCard } from '@/components/deskai/TriageCard';
 import { Icon } from '@/components/Icon';
 import { SlaTimers } from '@/components/Sla';
 import { Composer, Messages } from '@/components/Thread';
@@ -14,6 +17,7 @@ import { formatTime } from '@/lib/format';
 import { useDocumentTitle } from '@/lib/hooks';
 import { refreshDesk } from '@/lib/live';
 import { can } from '@/lib/policy';
+import type { DeskCard } from '@/lib/deskai';
 import type { TicketDetail } from '@/lib/types';
 
 type Change = (body: object) => void;
@@ -143,6 +147,31 @@ function OtherTickets({ t, mayMerge }: { t: TicketDetail; mayMerge: boolean }) {
   );
 }
 
+/** A solved ticket can become a help article: a draft, made only when an editor confirms the card. */
+function SuggestArticle({ ticket }: { ticket: string }) {
+  const [card, setCard] = useState<DeskCard | null>(null);
+  const suggest = useMutation({
+    mutationFn: () => api<DeskCard>('/kb/suggest', { method: 'POST', body: { ticket } }),
+    onSuccess: setCard,
+  });
+  return (
+    <Card>
+      <h2 className="font-display text-lg font-semibold text-ink">Help article</h2>
+      <p className="mt-1 text-sm text-ink-soft">Turn what solved this into a draft article. Names, emails and numbers are left out.</p>
+      {suggest.isError && <ErrorNote>{problemText(suggest.error)}</ErrorNote>}
+      {card ? (
+        <div className="mt-3">
+          <DeskCardView card={card} onClose={() => setCard(null)} />
+        </div>
+      ) : (
+        <Button variant="secondary" className="mt-3" disabled={suggest.isPending} onClick={() => suggest.mutate()}>
+          Suggest an article
+        </Button>
+      )}
+    </Card>
+  );
+}
+
 export function TicketPage() {
   const { id = '' } = useParams();
   const { user } = useAuth();
@@ -213,6 +242,7 @@ export function TicketPage() {
               <Composer key={t.id} base={`/tickets/${t.id}`} conversation={t.conversation} />
             </Card>
           )}
+          {!t.merged_into && <AssistPanel conversation={t.conversation.id} mayReply={may('tickets.reply') && t.status !== 'closed'} />}
         </div>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
           {!t.merged_into && (
@@ -232,6 +262,8 @@ export function TicketPage() {
               {t.survey.comment && <p className="mt-1 break-words text-sm text-ink-soft">“{t.survey.comment}”</p>}
             </Card>
           )}
+          {!t.merged_into && <TriageCard conversation={t.conversation.id} mayMerge={may('tickets.merge') && !finished} />}
+          {finished && may('kb.suggest') && <SuggestArticle ticket={t.id} />}
           <Card>
             <CustomerCard c={t.conversation} />
           </Card>

@@ -5,6 +5,9 @@ import { useAuth } from '@/auth/AuthContext';
 import { LogCallDialog, NewTicketDialog, ReceiveEmailDialog } from '@/components/DeskForms';
 import { Icon } from '@/components/Icon';
 import { CustomerCard } from '@/components/CustomerCard';
+import { AssistPanel } from '@/components/deskai/AssistPanel';
+import { SavedViews } from '@/components/deskai/SavedViews';
+import { TriageCard } from '@/components/deskai/TriageCard';
 import { SearchBox } from '@/components/SearchBox';
 import { SlaBadge } from '@/components/Sla';
 import { Composer, Messages } from '@/components/Thread';
@@ -174,7 +177,7 @@ function ConversationList({ currentId }: { currentId?: string }) {
   const filtered = Boolean(get('q') || get('view') || FILTERS.some((f) => get(f)));
   return (
     <>
-      <div role="group" aria-label="Saved views" className="mb-4 flex flex-wrap gap-2">
+      <div role="group" aria-label="Views" className="mb-4 flex flex-wrap gap-2">
         {VIEWS.map((v) => (
           <button
             key={v.key}
@@ -190,6 +193,7 @@ function ConversationList({ currentId }: { currentId?: string }) {
           </button>
         ))}
       </div>
+      <SavedViews />
       <Filters compact={Boolean(currentId)} />
       {list.isPending && <PageLoader />}
       {list.isError && <ErrorNote onRetry={() => void list.refetch()}>We could not load the inbox.</ErrorNote>}
@@ -354,7 +358,9 @@ function ConversationPane({ id }: { id: string }) {
             <Composer key={c.id} base={`/inbox/${c.id}`} conversation={c} />
           </Card>
         )}
+        {!c.merged_into && <AssistPanel conversation={c.id} mayReply={may('inbox.reply')} />}
         <div className="grid items-start gap-4 sm:grid-cols-2">
+          {!c.merged_into && !c.ticket && <TriageCard conversation={c.id} />}
           <Card>
             <h2 className="mb-3 font-display text-lg font-semibold text-ink">Details</h2>
             <Properties key={`${c.id}-${c.tags.join()}`} c={c} canEdit={mayUpdate && !c.merged_into} />

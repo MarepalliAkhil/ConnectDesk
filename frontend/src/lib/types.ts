@@ -200,6 +200,7 @@ export interface Sla {
 }
 
 export interface Conversation {
+  category?: string;
   id: string;
   channel: Channel;
   subject: string;
